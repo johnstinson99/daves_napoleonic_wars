@@ -108,7 +108,7 @@ body.phone .btn{font-size:11px;padding:7px 9px}
 body.phone #title .eagle{font-size:36px}
 body.phone #title .sub{letter-spacing:.2em;font-size:12px;margin:10px 0 4px}
 body.phone #title .quote{font-size:15px;margin:6px 16px 22px}
-body.phone #title .row{flex-direction:column;gap:10px;width:min(280px,80vw)}
+body.phone #title .row:not(#tDiff){flex-direction:column;gap:10px;width:min(280px,80vw)}
 body.phone #title .btn{font-size:14px;padding:12px}
 body.phone #title .foot{display:none}
 body.phone #ctop{top:4px;left:4px;right:4px;height:auto;min-height:42px;gap:8px;padding:4px 6px}
@@ -150,6 +150,8 @@ body.phone .endbox{padding:16px 18px}body.phone .endbox h1{font-size:38px}body.p
   <h1>EAGLES OF EMPIRE</h1>
   <div class="sub">THE NAPOLEONIC WARS · 1805 – 1815</div>
   <div class="quote">“In war, the moral is to the physical as three is to one.”</div>
+  <div class="row" id="tDiff" style="margin-bottom:14px;align-items:center"><span style="font-family:Cinzel;font-size:13px;letter-spacing:.15em;color:#cdbb8c">DIFFICULTY</span>
+    <button class="btn sm" data-diff="easy">Easy</button><button class="btn sm" data-diff="normal">Normal</button><button class="btn sm" data-diff="hard">Hard</button></div>
   <div class="row">
     <button class="btn gold" id="tStart">Begin Campaign</button>
     <button class="btn" id="tQuick">Quick Battle</button>
@@ -163,7 +165,7 @@ body.phone .endbox{padding:16px 18px}body.phone .endbox h1{font-size:38px}body.p
     <div class="date" id="cdate"></div>
     <div class="stat"><span class="hide-phone">Treasury </span><span class="show-phone">⚜</span> <b id="cgold"></b> <span id="cinc" style="color:#9fd08a"></span></div>
     <div class="stat hide-phone">Cities <b id="ccities"></b></div>
-    <div class="stat"><span class="hide-phone">Capitals</span><span class="show-phone">★</span> <b id="ccaps"></b></div>
+    <div class="stat"><span class="hide-phone">Powers subdued</span><span class="show-phone">★</span> <b id="ccaps"></b></div>
     <div id="cfacs" class="hide-phone"></div>
     <div class="grow"></div>
     <button class="btn sm" id="cHelp"><span class="hide-phone">Objectives</span><span class="show-phone">?</span></button>
@@ -361,6 +363,11 @@ const UVAL={inf:1,cav:1.2,art:1.3};
 const UNAME={inf:'Line Infantry',cav:'Cavalry',art:'Artillery'};
 const SEASONS=['Spring','Summer','Autumn','Winter'];
 const MAXU=20;
+const DIFFS={easy:{name:'Easy',ai:.6,fr:1.4,thr:1.5,minU:10,mor:14,acc:1.25,auto:1.25,mil:2,gold:600},
+  normal:{name:'Normal',ai:.85,fr:1.15,thr:1.3,minU:8,mor:7,acc:1.1,auto:1.12,mil:1,gold:450},
+  hard:{name:'Hard',ai:1.1,fr:1,thr:1.15,minU:7,mor:0,acc:1,auto:1,mil:0,gold:350}};
+let DIFF='normal';try{DIFF=localStorage.getItem('eoe_diff')||'normal';if(!DIFFS[DIFF])DIFF='normal';}catch(e){}
+const D=()=>DIFFS[DIFF];
 
 let G=null,mode='title';
 
@@ -477,7 +484,7 @@ function newGame(){
     const e={a,b,sea,cx:mx-dy/L*off,cy:my+dx/L*off};G.edges.push(e);G.ecp[a+'|'+b]=G.ecp[b+'|'+a]=e;G.adj[a].push({to:b,sea});G.adj[b].push({to:a,sea});};
   EDGES.split(/\s+/).filter(Boolean).forEach(s=>{const [a,b]=s.split('-');addE(a,b,false);});
   SEAS.split(/\s+/).filter(Boolean).forEach(s=>{const [a,b]=s.split('~');addE(a,b,true);});
-  for(const f in FAC)G.fac[f]={gold:f==='FR'?350:180,war:['GB','AT','RU'].includes(f),peace:false};
+  for(const f in FAC)G.fac[f]={gold:f==='FR'?D().gold:180,war:['GB','AT','RU'].includes(f),peace:false};
   for(const [f,c,[i,cv2,a],gen] of ARMY_DATA)makeArmy(f,c,i,cv2,a,gen);
   for(const c of G.clist)if(c.owner==='NE'){const big=c.id==='constantinople';makeArmy('NE',c.id,big?6:rint(2,4),big?2:rint(0,1),big?1:rint(0,1));}
   for(let i=0;i<7;i++)G.clouds.push({x:rand(0,MAPW),y:rand(0,MAPH),r:rand(120,260),v:rand(6,14)});
@@ -519,7 +526,7 @@ function tween(dur,fn){return new Promise(r=>tweens.push({t:0,dur,fn,r}));}
 
 /* ---------------- campaign HUD ---------------- */
 function updateCHUD(){if(!G)return;const F=G.fac.FR;$('cdate').textContent=dateStr(G.turn);$('cgold').textContent=Math.floor(F.gold);$('cinc').textContent='+'+income('FR');
-  $('ccities').textContent=G.clist.filter(c=>c.owner==='FR').length;$('ccaps').textContent=MAJORS.filter(f=>G.cities[FAC[f].cap].owner==='FR').length+' / 5';
+  $('ccities').textContent=G.clist.filter(c=>c.owner==='FR').length;$('ccaps').textContent=MAJORS.filter(f=>G.fac[f].peace).length+' / 5';
   const fc=$('cfacs');fc.innerHTML='';for(const f of MAJORS){const s=G.fac[f];const d=document.createElement('div');const cls=s.war?'war':s.peace?'peace':'neutral';d.className='fchip '+cls;
     const cvs=document.createElement('canvas');cvs.width=36;cvs.height=24;cvs.getContext('2d').drawImage(FLAGIMG[f],0,0);d.appendChild(cvs);d.appendChild(document.createTextNode(s.war?'War':s.peace?'Peace':'Wary'));d.title=FAC[f].name;fc.appendChild(d);}
   $('cEnd').disabled=G.busy||G.over;showSide();}
@@ -530,7 +537,7 @@ function showSide(){const el=$('cside');const s=G.sel;if(!s||mode!=='campaign'){
     return r+'</div>';};
   if(s.kind==='army'){const a=G.armies.find(x=>x.id===s.id);if(!a){G.sel=null;el.classList.add('hidden');return;}const c=G.cities[a.node];const F=FAC[a.owner];
     const nm=a.general?'La Grande Armée':(F.adj+' Army'+(a.owner==='NE'?' (Garrison)':''));
-    h+=`<h3>${nm}</h3><div class="muted">${a.general?'Commanded by <b style="color:#f1d48a">Emperor Napoleon</b> (+30% strength, steadier morale)<br>':''}At ${c.name} · ${a.units.length} regiments · strength ${armyStr(a).toFixed(1)}</div><div class="units">`;
+    h+=`<h3>${nm}</h3><div class="muted">${a.general?'Commanded by <b style="color:#f1d48a">Emperor Napoleon</b> (+30% strength, steadier morale, may march twice if the first march is not an attack)<br>':''}At ${c.name} · ${a.units.length} regiments · strength ${armyStr(a).toFixed(1)}</div><div class="units">`;
     for(const u of a.units)h+=`<div class="uchip" title="${UNAME[u.t]} ${Math.round(u.s*100)}%">${natoSVG(u.t,F.col)}<div class="sb"><i style="width:${u.s*100}%"></i></div></div>`;
     h+='</div>';if(a.owner==='FR'){h+=`<div class="muted">${a.moved?'This army has already marched this season.':'Ready to march — click a highlighted city to move or attack.'}</div>`;h+=recBlock(c);}
   } else {const c=G.cities[s.id];const F=FAC[c.owner];const a=armyAt(c.id);
@@ -568,7 +575,7 @@ async function moveArmy(a,to){
     if(attAlive)a.moved=true;return;}
   if(c.owner!==a.owner&&c.owner!=='NE'&&c.val>=3){ // local militia defends the city
     await animArmy(a,from,to,0,.42,dur*.6);G.cfx.push({k:'battle',x:c.x,y:c.y,life:0,max:1.6});
-    const mil={id:-1,owner:c.owner,node:to,units:[...Array(Math.floor(c.val/2)+1)].map(()=>({t:'inf',s:.8})),general:null};
+    const mil={id:-1,owner:c.owner,node:to,units:[...Array(Math.floor(c.val/2)+1+(c.owner==='FR'?D().mil:0))].map(()=>({t:'inf',s:.8})),general:null};
     const won=autoResolve(a,mil);cleanArmy(a);
     if(!won||!G.armies.includes(a)){log(`The militia of <b>${c.name}</b> repulses the ${FAC[a.owner].adj} attack.`,c.owner==='FR'?'#a8e08a':'#f0b0a0');
       if(G.armies.includes(a)){await animArmy(a,from,to,.42,0,dur*.5);a.px=G.cities[from].x;a.py=G.cities[from].y;a.moved=true;}updateCHUD();return;}
@@ -590,7 +597,7 @@ async function resolveBattle(att,def,city){
     const pw=pa===att?attWon:!attWon;log(pw?`<b>Victory</b> at ${city.name}!`:`<b>Defeat</b> at ${city.name}.`,pw?'#a8e08a':'#f09070');
   } else attWon=autoResolve(att,def);
   cleanArmy(att);cleanArmy(def);updateCHUD();return attWon;}
-function autoResolve(att,def){const sa=armyStr(att)*rand(.8,1.2),sd=armyStr(def)*rand(.8,1.2)*1.15;const w=sa>sd;const ratio=w?sd/sa:sa/sd;
+function autoResolve(att,def){const fb=a=>a.owner==='FR'?D().auto:1;const sa=armyStr(att)*fb(att)*rand(.8,1.2),sd=armyStr(def)*fb(def)*rand(.8,1.2)*1.15;const w=sa>sd;const ratio=w?sd/sa:sa/sd;
   const wl=.06+.28*ratio,ll=.32+.25*(1-ratio)*.5;const winner=w?att:def,loser=w?def:att;
   for(const u of winner.units)u.s=Math.max(0,u.s-wl*rand(.5,1.5));for(const u of loser.units)u.s=Math.max(0,u.s-ll*rand(.6,1.4));return w;}
 function retreat(a){
@@ -604,14 +611,19 @@ function capture(cid,by){const c=G.cities[cid],prev=c.owner;let nw=by;
   if(by!=='FR'&&by!=='NE'&&prev==='FR'&&c.orig!==by&&MAJORS.includes(c.orig))nw=c.orig;
   if(prev===nw)return;c.owner=nw;G.terrDirty=true;G.cfx.push({k:'ring',x:c.x,y:c.y,life:0,max:1.4,col:hexRgb(FAC[nw].col).join(',')});
   log(`${FAC[by].adj} forces take <b>${c.name}</b>${nw!==by?` and return it to ${FAC[nw].name}`:''}.`,by==='FR'?'#a8c8ff':'#f0b0a0');
-  if(nw==='FR'&&c.cap&&MAJORS.includes(prev)&&G.fac[prev].war)capitulate(prev);
+  if(nw==='FR'&&MAJORS.includes(prev)&&G.fac[prev].war){const home=G.clist.filter(x=>x.orig===prev),held=home.filter(x=>x.owner===prev).length;
+    if(c.cap)capitulate(prev,'cap');else if(held<=home.length*.4)capitulate(prev,'lands');}
   if(cid==='paris'&&nw!=='FR')G.over='defeat';
   if(nw!=='FR'&&c.cap&&c.orig===nw&&G.fac[nw].peace){G.fac[nw].peace=false;G.fac[nw].war=true;PENDING.push([`${FAC[nw].name} takes up arms again!`,`With ${c.name} liberated, ${FAC[nw].name} repudiates ${FAC[nw].treaty} and rejoins the Coalition.`]);}
-  if(MAJORS.every(f=>G.cities[FAC[f].cap].owner==='FR'))G.over='victory';}
-function capitulate(f){G.fac[f].war=false;G.fac[f].peace=true;
-  PENDING.push([`${FAC[f].name} sues for peace`,`With ${G.cities[FAC[f].cap].name} in French hands, ${FAC[f].name} signs ${FAC[f].treaty}. Its armies stand down — but should the capital ever be retaken, the war will resume.`]);}
+  checkVictory();}
+function checkVictory(){if(G.over)return;const cont=['AT','PR','RU','ES'];
+  if(MAJORS.every(f=>G.fac[f].peace||G.cities[FAC[f].cap].owner==='FR')){G.over='victory';return;}
+  if(!G.fac.GB.peace&&cont.every(f=>!G.fac[f].war)&&cont.filter(f=>G.fac[f].peace).length>=3){G.fac.GB.war=false;G.fac.GB.peace=true;
+    PENDING.push(['Britain stands alone','With every continental ally beaten, Britain can no longer finance the war. London signs the Peace of Amiens and recognises the Empire.']);G.over='victory';}}
+function capitulate(f,why){G.fac[f].war=false;G.fac[f].peace=true;
+  PENDING.push([`${FAC[f].name} sues for peace`,(why==='cap'?`With ${G.cities[FAC[f].cap].name} in French hands`:`Having lost most of its lands`)+`, ${FAC[f].name} signs ${FAC[f].treaty}. Its armies stand down — but should its capital ever be retaken from France, the war will resume.`]);}
 async function flushPending(){while(PENDING.length){const [t,b]=PENDING.shift();await modal(t,`<p>${b}</p>`,[{label:'Continue',v:1,cls:'gold'}]);}
-  if(G.over==='victory'){fanfare(true);await modal('⚜ The Empire Triumphant ⚜',`<p>London, Vienna, Berlin, Madrid and Moscow all fly the tricolour. The Coalition is broken and Europe bows to the Emperor. <b>Total victory</b> in ${dateStr(G.turn)}.</p>`,[{label:'Return to Title',v:1,cls:'gold'}]);toTitle();return true;}
+  if(G.over==='victory'){fanfare(true);await modal('⚜ The Empire Triumphant ⚜',`<p>The Coalition is broken: every great power has made peace with the Emperor and Europe bows to France. <b>Total victory</b> in ${dateStr(G.turn)} on ${D().name} difficulty.</p>`,[{label:'Return to Title',v:1,cls:'gold'}]);toTitle();return true;}
   if(G.over==='defeat'){fanfare(false);await modal('The Empire Has Fallen',`<p>Coalition armies parade down the Champs-Élysées. Napoleon abdicates and is exiled. The Bourbons return to the throne of France.</p>`,[{label:'Return to Title',v:1,cls:'gold'}]);toTitle();return true;}
   return false;}
 
@@ -622,7 +634,7 @@ async function playerClick(sx,sy){if(G.busy||G.over)return;
     if(opt){if(opt.k==='declare'){const f=armyAt(tgt)?armyAt(tgt).owner:G.cities[tgt].owner;
         const ok=await modal(`Declare war on ${FAC[f].name}?`,`<p>${FAC[f].name} is currently not at war with France. Attacking ${G.cities[tgt].name} will bring them into the Coalition against you.</p>`,[{label:'Declare War',v:true,cls:'red'},{label:'Cancel',v:false}]);
         if(!ok)return;G.fac[f].war=true;G.fac[f].peace=false;log(`France declares war on <b>${FAC[f].name}</b>!`,'#f0b0a0');}
-      G.busy=true;updateCHUD();await moveArmy(selA,tgt);G.busy=false;if(await flushPending())return;updateCHUD();return;}}
+      G.busy=true;updateCHUD();await moveArmy(selA,tgt);G.busy=false;if(opt.k==='move'&&selA.general&&!selA.forced&&G.armies.includes(selA)&&selA.node===tgt){selA.forced=true;selA.moved=false;log('Napoleon drives the Grande Armée on — it may march once more this season.','#f1d48a');}if(await flushPending())return;updateCHUD();return;}}
   if(a){G.sel={kind:'army',id:a.id};sfx('tick');}else if(c){G.sel={kind:'city',id:c.id};sfx('tick');}else G.sel=null;updateCHUD();}
 function hitArmy(sx,sy){let best=null,bd=PHONE?32:22;for(const a of G.armies){const [x,y]=ws(a.px,a.py);const d=hyp(sx-x,sy-(y-16));if(d<bd){bd=d;best=a;}}return best;}
 function hitCity(sx,sy){let best=null,bd=PHONE?24:14;for(const c of G.clist){const [x,y]=ws(c.x,c.y);const d=hyp(sx-x,sy-y);if(d<bd){bd=d;best=c;}}return best;}
@@ -643,21 +655,21 @@ function aiDecide(a){if(a.moved)return null;const f=a.owner,cap=FAC[f].cap,str=a
   const guard=a.node===cap&&(capThreat||a.units.length<10);
   let best=null,bs=0;
   for(const e of G.adj[a.node]){const o=armyAt(e.to),c=G.cities[e.to];
-    if(o&&o.owner==='FR'){const r=str/(armyStr(o)*1.15);if(r>1.15&&r>bs){bs=r;best=e.to;}}
+    if(o&&o.owner==='FR'){const r=str/(armyStr(o)*1.15);if(r>D().thr&&r>bs){bs=r;best=e.to;}}
     else if(!o&&c.owner==='FR'){if(3>bs){bs=3;best=e.to;}}
     if(best===e.to&&e.sea&&a.units.length<10){best=null;bs=0;}}
   if(best&&!(guard&&bs<2))return best;
-  if(guard||a.units.length<7)return null;
+  if(guard||a.units.length<D().minU)return null;
   const step=bfsStep(a.node,n=>{const o=armyAt(n);return G.cities[n].owner==='FR'||(o&&o.owner==='FR');},f);
   if(!step)return null;const o=armyAt(step),c=G.cities[step];
   if(G.adj[a.node].some(e=>e.to===step&&e.sea)&&a.units.length<10)return null;
   if(!o)return(c.owner===f||c.owner==='FR'||c.owner==='NE')?step:null;
   if(o.owner===f)return o.units.length+a.units.length<=MAXU&&step!==cap?step:null;
-  if(o.owner==='FR')return str>armyStr(o)*1.15*1.15?step:null;
+  if(o.owner==='FR')return str>armyStr(o)*1.15*D().thr?step:null;
   if(o.owner==='NE')return str>armyStr(o)*1.5?step:null;return null;}
 async function endTurn(){if(G.busy||G.over)return;G.busy=true;G.sel=null;updateCHUD();
   for(const f of ['AT','PR','RU','ES','GB']){const F=G.fac[f];if(F.peace)continue;
-    if(!F.war){if(Math.random()<.5)aiRecruit(f);continue;}
+    if(!F.war){if(Math.random()<.3)aiRecruit(f);continue;}
     banner(`${FAC[f].name}`,'The Coalition marches…',1.2);aiRecruit(f);
     const list=G.armies.filter(a=>a.owner===f).sort((x,y)=>armyStr(y)-armyStr(x));
     for(const a of list){if(!G.armies.includes(a)||!G.fac[f].war)continue;const to=aiDecide(a);if(!to)continue;
@@ -665,15 +677,15 @@ async function endTurn(){if(G.busy||G.over)return;G.busy=true;G.sel=null;updateC
       if(vis)await sleep(90);await moveArmy(a,to);a.moved=true;if(await flushPending())return;}}
   // new season
   G.turn++;const s=seasonOf(G.turn);
-  for(const f in G.fac)if(f!=='NE')G.fac[f].gold+=income(f)*(f==='FR'?1:1.0);
-  for(const a of G.armies){a.moved=false;const c=G.cities[a.node];
+  for(const f in G.fac)if(f!=='NE')G.fac[f].gold+=income(f)*(f==='FR'?D().fr:D().ai);
+  for(const a of G.armies){a.moved=false;a.forced=false;const c=G.cities[a.node];
     if(c.owner===a.owner)for(const u of a.units)u.s=Math.min(1,u.s+.15);
     if(s===3&&a.owner!=='RU'&&c.lon>23){for(const u of a.units)u.s-=rand(.08,.18);if(a.owner==='FR')log(`General Winter ravages the army at ${c.name}.`,'#cfe3ff');}}
   G.armies.slice().forEach(cleanArmy);for(const c of G.clist)c.rec=0;
   if(G.turn===4&&!G.fac.PR.war&&!G.fac.PR.peace){G.fac.PR.war=true;PENDING.push(['Prussia Declares War!','Alarmed by French power in Germany, King Frederick William III joins the Coalition. The famed Prussian army of Frederick the Great marches.']);}
   if(G.turn===11&&!G.fac.ES.war&&!G.fac.ES.peace){G.fac.ES.war=true;PENDING.push(['The Spanish Ulcer','Spain and Portugal rise against French domination. British gold and guerrilla bands flood the Peninsula.']);}
-  if(G.turn>42){G.busy=false;const n=MAJORS.filter(f=>G.cities[FAC[f].cap].owner==='FR').length;const nc=G.clist.filter(c=>c.owner==='FR').length;
-    fanfare(n>=3);await modal('The Wars End — 1815',`<p>Ten years of war have exhausted Europe. France holds <b>${nc}</b> cities and <b>${n}</b> of 5 enemy capitals.</p><p><b>${n>=4?'Decisive victory: the Empire dominates the continent.':n>=2?'Marginal victory: a negotiated peace preserves the Empire.':n>=1?'Stalemate: the Congress of Vienna redraws the map without you.':'Defeat: the Hundred Days end in exile.'}</b></p>`,[{label:'Return to Title',v:1,cls:'gold'}]);toTitle();return;}
+  if(G.turn>42){G.busy=false;const n=MAJORS.filter(f=>G.fac[f].peace).length;const nc=G.clist.filter(c=>c.owner==='FR').length;
+    fanfare(n>=3);await modal('The Wars End — 1815',`<p>Ten years of war have exhausted Europe. France holds <b>${nc}</b> cities and has forced <b>${n}</b> of 5 great powers to make peace.</p><p><b>${n>=4?'Decisive victory: the Empire dominates the continent.':n>=2?'Marginal victory: a negotiated peace preserves the Empire.':n>=1?'Stalemate: the Congress of Vienna redraws the map without you.':'Defeat: the Hundred Days end in exile.'}</b></p>`,[{label:'Return to Title',v:1,cls:'gold'}]);toTitle();return;}
   G.busy=false;banner(dateStr(G.turn),s===3?'Winter closes the roads of the east':s===0?'The campaigning season begins':'',2);
   if(G.terrDirty)computeTerritory();updateCHUD();await flushPending();updateCHUD();}
 
@@ -773,7 +785,7 @@ function genTerrain(playerAtt){
 /* ---------- units ---------- */
 function figCount(u){const T=UT[u.type];return Math.max(1,Math.min(u.type==='art'?4:u.type==='cav'?24:40,Math.ceil(u.men/T.mpf)));}
 function mkUnit(ref,side,fac,x,y){const T=UT[ref.t];const men=Math.max(15,Math.round(T.max*ref.s));
-  const u={id:B.nid++,ref,side,fac,type:ref.t,x,y,a:side===0?-Math.PI/2:Math.PI/2,men,max:T.max,morale:side===0?(B.pGen?100:88):(fac==='NE'?72:86),
+  const u={id:B.nid++,ref,side,fac,type:ref.t,x,y,a:side===0?-Math.PI/2:Math.PI/2,men,max:T.max,morale:side===0?Math.min(100,(B.pGen?100:88)+D().mor):(fac==='NE'?72:86),
     reloadT:rand(0,2.5),order:null,state:'ok',form:'line',figs:[],moving:false,inMelee:false,foes:null,sinceHit:99,recoil:0,hit:0,charging:false,chargeCd:0,think:rand(0,.5),faceA:null,
     squareT:0,gone:false,fled:false,ext:{x0:-10,x1:4,y0:-40,y1:40},aim:null};
   for(let i=0;i<figCount(u);i++)u.figs.push({x:0,y:0,d:0,ph:rand(0,6.28),jx:rand(-.6,.6),jy:rand(-.6,.6),rx:rand(-30,30),ry:rand(-24,24),c:rint(0,4)});
@@ -837,10 +849,10 @@ function explosion(x,y){glow(x,y,55,.4,'fire');glow(x,y,40,.25);ring(x,y,80,.5);
 
 /* ---------- combat ---------- */
 function fire(u,t){const T=UT[u.type];u.reloadT=T.rel*rand(.85,1.2);const d=dist(u,t);
-  if(u.type==='inf'){const acc=1-.55*d/effRange(u);const hits=u.men*T.acc*acc*rand(.6,1.25)*cover(t,'musket')*(u.form==='square'?.5:1)*(u.morale<35?.7:1);
+  if(u.type==='inf'){const acc=1-.55*d/effRange(u);const hits=u.men*T.acc*acc*rand(.6,1.25)*(u.side===0?D().acc:1)*cover(t,'musket')*(u.form==='square'?.5:1)*(u.morale<35?.7:1);
     volleyFX(u,t);B.sched.push({at:B.time+.2,f:()=>damage(t,hits,'musket',u)});return;}
   // artillery
-  if(d<160){const hits=u.men*.5*rand(.7,1.2)*cover(t,'canister');cannonFX(u);const c=Math.cos(u.a),s=Math.sin(u.a);
+  if(d<160){const hits=u.men*.5*rand(.7,1.2)*(u.side===0?D().acc:1)*cover(t,'canister');cannonFX(u);const c=Math.cos(u.a),s=Math.sin(u.a);
     for(let i=0;i<30;i++){const a=u.a+rand(-.28,.28),sp=rand(500,900);B.sparks.push({x:u.x+c*14,y:u.y+s*14,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0,max:rand(.12,.22)});}
     B.sched.push({at:B.time+.15,f:()=>{damage(t,hits,'canister',u);for(let k=0;k<6;k++){const tf=pick(t.figs);if(tf){const [x,y]=figWorld(t,tf);dirt(x,y,3,30);}}}});return;}
   cannonFX(u);const sc=d*.07;const tx=t.x+rand(-sc,sc),ty=t.y+rand(-sc,sc);const c=Math.cos(u.a),s=Math.sin(u.a);
@@ -848,7 +860,7 @@ function fire(u,t){const T=UT[u.type];u.reloadT=T.rel*rand(.85,1.2);const d=dist
 function damage(t,h,kind,src){if(!t||t.gone||h<=0)return;h=Math.min(h,t.men);t.men-=h;B.lost[t.side]+=h;
   let ml=h/t.max*125+({ball:2.5,shell:5,canister:6,musket:1.2}[kind]||0);
   if(kind==='melee'&&src&&Math.abs(angDiff(t.a,Math.atan2(src.y-t.y,src.x-t.x)))>1.9)ml*=2.2;
-  if(t.side===0&&B.pGen)ml*=.8;if(t.men<t.max*.3)ml*=1.3;if(tAt(t.x,t.y).town)ml*=.8;
+  if(t.side===0&&B.pGen)ml*=.8;if(t.side===0)ml*=1-D().mor/60;if(t.men<t.max*.3)ml*=1.3;if(tAt(t.x,t.y).town)ml*=.8;
   t.morale-=ml;t.sinceHit=0;t.hit=.25;
   if(t.men<t.max*.04){destroyUnit(t);return;}
   if(t.morale<15&&t.state!=='rout')rout(t);}
@@ -1213,10 +1225,12 @@ function keyPan(dt,battle){const sp=600*dt;let dx=0,dy=0;if(keys.arrowleft||(bat
    TITLE / FLOW
    ===================================================================== */
 let quickBattle=false;
-const HELP=`<p><b>Objective.</b> Capture the five enemy capitals — <b>London, Vienna, Berlin, Madrid and Moscow</b>. Taking a capital forces that power to sue for peace. If <b>Paris</b> falls, the Empire falls. The campaign ends after Winter 1815.</p>
+const HELP=`<p><b>Objective.</b> Force the great powers to make peace. A power sues for peace when you take its capital (<b>Vienna, Berlin, Moscow, Madrid, London</b>) or most of its home cities. Once Austria, Prussia, Russia and Spain are out of the war (at least three of them beaten), <b>Britain signs the Peace of Amiens and you win</b> — no need to invade England. If <b>Paris</b> falls, the Empire falls. The campaign ends after Winter 1815.</p>
 <p><b>Campaign.</b> Click an army (flag token), then a highlighted neighbouring city to march, join forces or attack. Each army marches once per season. Sea routes (dotted) allow naval crossings. Click your own cities to raise infantry, cavalry and artillery with gold. Armies resting in friendly cities recover strength. Beware the Russian winter.</p>
 <p><b>On a phone:</b> tap an army then a highlighted city to move; drag to pan, pinch to zoom. In battle, tap your regiments (or their cards / <b>All</b>) to select, tap the ground to move, tap an enemy to attack, and use <b>Charge</b> / <b>Halt</b>.</p><p><b>Battles.</b> Command each battle in real time or auto-resolve it. Select regiments with click/drag, right-click to move or attack (on touch: tap ground). <b>C</b> orders a bayonet charge, <b>H</b> halts, <b>Q</b> selects all, <b>Space</b> pauses, wheel zooms, WASD pans. Infantry form <b>square</b> against cavalry; artillery is deadly at range and murderous with canister up close; cavalry shatters guns and wavering lines. Break the enemy's morale to win.</p>`;
 function toTitle(){mode='title';quickBattle=false;newGame();computeTerritory();CAM.z=1.5;$('title').classList.remove('hidden');$('chud').classList.add('hidden');$('bhud').classList.add('hidden');$('cside').classList.add('hidden');$('tip').classList.add('hidden');}
+function paintDiff(){document.querySelectorAll('[data-diff]').forEach(b=>b.classList.toggle('on',b.dataset.diff===DIFF));}
+document.querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>{DIFF=b.dataset.diff;try{localStorage.setItem('eoe_diff',DIFF);}catch(e){}paintDiff();sfx('tick');});paintDiff();
 $('tStart').onclick=async()=>{audioInit();sfx('drum');newGame();computeTerritory();quickBattle=false;$('title').classList.add('hidden');mode='campaign';$('chud').classList.remove('hidden');$('clog').innerHTML='';
   const p=G.cities.strasbourg;CAM.x=p.x;CAM.y=p.y;CAM.z=PHONE?1.4:2;clampCam();updateCHUD();banner('Summer 1805','The Third Coalition marches against France',3);
   log('Britain, Austria and Russia have formed the <b>Third Coalition</b> against France.','#f1d48a');log('The Grande Armée stands at Strasbourg. Austria threatens Bavaria — defend <b>Munich</b>!');
