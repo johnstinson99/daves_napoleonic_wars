@@ -51,7 +51,7 @@ For a single battle without a campaign, use **Quick Battle** on the title screen
 
 ## Campaign rules you can turn on or off
 
-You choose these when you start a new campaign. All three are on by default. They apply to the computer-controlled powers as well as to you.
+You choose these when you start a new campaign. Supply, food and unrest are on by default; MAGA Mode is off. They apply to the computer-controlled powers as well as to you.
 
 ### Supply lines
 - An army is **in supply** if a chain of friendly cities links it to its capital (or to its largest city, if the capital is lost). Enemy armies block that chain.
@@ -71,6 +71,29 @@ You choose these when you start a new campaign. All three are on by default. The
 - A city at 55% unrest or more shows 🔥 on the map. At high unrest a city may **revolt**. If it revolts, conquered cities return to their original owner, and your own cities become independent.
 - A capital never changes hands through revolt. Instead, **riots** loot part of the treasury.
 
+### MAGA Mode (Make Austerlitz Great Again)
+This rule is **off by default**. When it's on, **Tonald Rump**, a trigger-happy president from the future, arrives through a time rift early in the campaign. He sets up a floating golden tower in the Atlantic, armed with **hypersonic missiles, orbital space lasers and nuclear weapons**.
+
+- **His mood:** a meter runs from *Furious* to *Adores you*. It drifts every season on its own, and the Coalition courts him with crowns and flattery. He posts his opinions in the message log as `@RealTonaldRump`.
+- **Whose side he's on:**
+  - **Friendly:** he blasts Coalition armies, and you get one **📡 Space Laser** strike per battle.
+  - **Annoyed or worse:** he targets *your* armies, and may laser one of your regiments in the middle of a battle.
+  - **In between:** he's unpredictable and might hit anyone.
+- **His weapons:**
+  - **Missile barrages** shred an army.
+  - **Space lasers** wipe out an army.
+  - **Tactical nukes** wipe out the army and leave the city **irradiated** (☢) for 4 seasons, with no income or food.
+  - If he becomes truly furious, he may launch his **full nuclear arsenal** at your biggest cities.
+- **Keeping him sweet:** click **🇺🇸 Rump** in the top bar, or his tower on the map. You can do each favour once per season. Repeating a favour has less effect each time, and sometimes it backfires.
+
+| Favour | Cost |
+|---|---|
+| 📣 Praise his crowd sizes | free (may backfire) |
+| 🥐 Send a big box of croissants | 30 ⚜ |
+| 🛣️ Name a boulevard after him | 60 ⚜ |
+| 🏅 Award him a peace medal | 90 ⚜ |
+| ⛳ Let him build a golf course in Provence | 150 ⚜ (adds unrest in Marseille) |
+
 ---
 
 ## Battles
@@ -85,6 +108,7 @@ When armies meet, choose **Take Command** to fight in real time, or **Auto-resol
 | Attack | Right-click an enemy | Tap an enemy |
 | Bayonet / cavalry charge | **C** | **Charge** button |
 | Halt | **H** | **Halt** button |
+| Space laser (MAGA Mode, when Rump is friendly) | **📡 Space Laser** button: fires once at your current target or the largest enemy regiment | Same button |
 | Pause / speed | **Space**, **1 2 3** | Buttons |
 | Camera | Mouse wheel zooms; WASD, arrow keys or middle-drag pan | Pinch to zoom, drag to pan |
 
