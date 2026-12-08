@@ -109,6 +109,14 @@ h1,h2,h3{font-family:'Cinzel',Georgia,serif;margin:0}
 .stepper{display:flex;align-items:center;gap:10px;justify-content:center;margin:8px 0}.stepper .n{font-family:Cinzel;font-size:20px;min-width:70px;text-align:center}
 .meter{height:6px;background:#0009;border:1px solid #5a4520;margin:3px 0 6px}.meter i{display:block;height:100%}
 .stline{font-size:14px;margin-top:4px}.bad{color:#f09070}.good{color:#9fe08a}.warn{color:#f1c36a}
+#cRump{border-color:#d03040}
+#ctop .stat{white-space:nowrap}@media (max-width:1550px){#cfacs{display:none}}
+.rump{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.rump .em{width:64px;height:64px;flex:0 0 64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe08a,#d89a2a 55%,#8a4a10);display:flex;align-items:center;justify-content:center;font-family:Cinzel;font-weight:900;font-size:24px;color:#3a1a00;box-shadow:0 0 18px #ffb04088,inset 0 0 0 3px #b0302a}
+.mood{position:relative;height:10px;border:1px solid #5a4520;background:linear-gradient(90deg,#c02a20,#6a5a48 40%,#6a5a48 60%,#2f6ad0)}.mood i{position:absolute;top:-4px;width:4px;height:16px;background:#fff;box-shadow:0 0 6px #fff}
+.post{background:#0006;border-left:3px solid #d03040;padding:8px 10px;font-style:italic;font-size:16px;margin:10px 0}
+.post small{display:block;font-style:normal;color:#a8977a;font-size:12px;margin-top:4px}
+.fav{display:grid;gap:6px}.fav .btn{text-transform:none;font-size:13px;display:flex;justify-content:space-between;gap:8px}
 /* ---------- compact phone layout ---------- */
 .mob,.show-phone{display:none!important}
 body.phone .mob{display:inline-block!important}body.phone .show-phone{display:inline!important}
@@ -176,6 +184,7 @@ body.phone .endbox{padding:16px 18px}body.phone .endbox h1{font-size:38px}body.p
     <div class="stat"><span class="hide-phone">Powers subdued</span><span class="show-phone">★</span> <b id="ccaps"></b></div>
     <div id="cfacs" class="hide-phone"></div>
     <div class="grow"></div>
+    <button class="btn sm hidden" id="cRump"></button>
     <button class="btn sm" id="cSave"><span class="hide-phone">Save / Load</span><span class="show-phone">💾</span></button>
     <button class="btn sm" id="cHelp"><span class="hide-phone">Objectives</span><span class="show-phone">?</span></button>
     <button class="btn sm" id="cSnd">♪ On</button>
@@ -197,6 +206,7 @@ body.phone .endbox{padding:16px 18px}body.phone .endbox h1{font-size:38px}body.p
     <button class="btn sm on" data-sp="1">1×</button><button class="btn sm" data-sp="2">2×</button><button class="btn sm" data-sp="3">3×</button>
     <button class="btn sm mob" id="bAll">All</button><button class="btn sm mob" id="bCharge">Charge</button><button class="btn sm mob" id="bHalt">Halt</button>
     <button class="btn sm" id="bSnd">♪</button>
+    <button class="btn sm hidden" id="bLaser" style="background:linear-gradient(#b02040,#5a0a1a);border-color:#ff7090">📡 Space Laser</button>
     <button class="btn sm red" id="bRetreat">Retreat</button>
   </div>
   <div id="bcards"></div>
@@ -275,6 +285,11 @@ function sfx(kind,vol=1){if(!AU.ctx||!AU.on||vol<.04)return;if(AU.ctx.state==='s
   else if(kind==='clash'){for(let i=0;i<5;i++)nz(now+Math.random()*.35,.05,rand(3000,5200),4,.16*vol);nz(now,.4,400,.6,.15*vol,'lowpass');}
   else if(kind==='drum'){for(let i=0;i<14;i++)nz(now+i*.075,.09,180+(i%2)*40,1.2,(.25+.3*(i/14))*vol,'lowpass');nz(now+1.1,.4,140,1,.6*vol,'lowpass');}
   else if(kind==='tick'){nz(now,.04,2500,2,.12*vol);}
+  else if(kind==='laser'){const o=AU.ctx.createOscillator(),g=AU.ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(2400,now);o.frequency.exponentialRampToValueAtTime(90,now+1.4);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.22*vol,now+.05);g.gain.exponentialRampToValueAtTime(.001,now+1.6);
+    const f=AU.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=3000;o.connect(f);f.connect(g);g.connect(AU.master);o.start(now);o.stop(now+1.7);nz(now+.8,1.2,300,.6,.8*vol,'lowpass');}
+  else if(kind==='missile'){const c=AU.ctx,s2=c.createBufferSource();s2.buffer=AU.noise;const f=c.createBiquadFilter();f.type='bandpass';f.Q.value=2;f.frequency.setValueAtTime(400,now);f.frequency.exponentialRampToValueAtTime(3000,now+1.2);
+    const g=c.createGain();g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.25*vol,now+.6);g.gain.exponentialRampToValueAtTime(.001,now+1.4);s2.connect(f);f.connect(g);g.connect(AU.master);s2.start(now,0,1.5);}
+  else if(kind==='nuke'){nz(now,5,70,.5,1.6*vol,'lowpass');nz(now,2.5,250,.5,1*vol,'lowpass');nz(now+.1,1.2,1200,.4,.4*vol);}
   else if(kind==='march'){for(let i=0;i<4;i++)nz(now+i*.18,.08,150,1.5,.22*vol,'lowpass');}
 }
 function fanfare(win){if(!AU.ctx||!AU.on)return;const n=AU.ctx.currentTime;
@@ -377,7 +392,7 @@ const DIFFS={easy:{name:'Easy',ai:.6,fr:1.4,thr:1.5,minU:10,mor:14,acc:1.25,auto
   hard:{name:'Hard',ai:1.1,fr:1,thr:1.15,minU:7,mor:0,acc:1,auto:1,mil:0,gold:350}};
 let DIFF='normal';try{DIFF=localStorage.getItem('eoe_diff')||'normal';if(!DIFFS[DIFF])DIFF='normal';}catch(e){}
 const D=()=>DIFFS[DIFF];
-let OPT={supply:true,food:true,unrest:true};try{const o=JSON.parse(localStorage.getItem('eoe_opt')||'null');if(o)OPT=Object.assign(OPT,o);}catch(e){}
+let OPT={supply:true,food:true,unrest:true,maga:false};try{const o=JSON.parse(localStorage.getItem('eoe_opt')||'null');if(o)OPT=Object.assign(OPT,o);}catch(e){}
 const fmax=c=>30+c.val*10;
 
 let G=null,mode='title';
@@ -499,13 +514,14 @@ function newGame(opt){
   for(const [f,c,[i,cv2,a],gen] of ARMY_DATA)makeArmy(f,c,i,cv2,a,gen);
   for(const c of G.clist)if(c.owner==='NE'){const big=c.id==='constantinople';makeArmy('NE',c.id,big?6:rint(2,4),big?2:rint(0,1),big?1:rint(0,1));}
   for(let i=0;i<7;i++)G.clouds.push({x:rand(0,MAPW),y:rand(0,MAPH),r:rand(120,260),v:rand(6,14)});
+  G.rump={arrived:false,at:rint(1,3),favor:0,post:'',done:{},uses:{}};G.shake=0;
   updateSupply();
 }
 function makeArmy(owner,node,ni,nc,na,gen){const units=[];for(let i=0;i<ni;i++)units.push({t:'inf',s:1});for(let i=0;i<nc;i++)units.push({t:'cav',s:1});for(let i=0;i<na;i++)units.push({t:'art',s:1});
   const c=G.cities[node];const a={id:G.nid++,owner,node,units,moved:false,general:gen||null,px:c.x,py:c.y};G.armies.push(a);return a;}
 const armyAt=n=>G.armies.find(a=>a.node===n);
 function armyStr(a){let s=0;for(const u of a.units)s+=UVAL[u.t]*u.s;return s*(a.general?1.3:1);}
-function cityInc(c){return c.val*8*(G.opt.unrest?1-c.unrest/200:1);}
+function cityInc(c){if(c.rad>0)return 0;return c.val*8*(G.opt.unrest?1-c.unrest/200:1);}
 function income(f){let s=0;for(const c of G.clist)if(c.owner===f)s+=cityInc(c);return Math.round(s);}
 /* ---------------- supply lines ---------------- */
 function supplySources(f){const cap=G.cities[FAC[f].cap];if(cap&&cap.owner===f)return[cap.id];const own=G.clist.filter(c=>c.owner===f).sort((a,b)=>b.val-a.val);return own.length?[own[0].id]:[];}
@@ -536,7 +552,7 @@ function seasonUpkeep(s){const O=G.opt;updateSupply();let bought=0,starving=[],c
       const a=armyAt(c.id);if(a&&a.owner===c.owner)d-=3;if(c.cap&&c.orig===c.owner)d-=3;c.unrest=clamp(c.unrest+d,0,100);}
     for(const c of G.clist){if(c.owner==='NE')continue;if(c.unrest>=100||(c.unrest>=75&&Math.random()<(c.unrest-70)/80))revolt(c);
       else if(c.owner==='FR'&&c.unrest>=65)log(`⚠ <b>${c.name}</b> is on the brink of revolt (unrest ${Math.round(c.unrest)}%).`,'#f1c36a');}}
-  for(const c of G.clist){c.rec=0;c.calm=false;}
+  for(const c of G.clist){c.rec=0;c.calm=false;if(c.rad>0){c.rad--;c.food=0;const a=armyAt(c.id);if(a)for(const u of a.units)u.s-=.15;if(!c.rad)log(`The fallout over <b>${c.name}</b> has finally cleared.`);}}
   updateSupply();}
 function revolt(c){const prev=c.owner;
   if(c.cap&&c.orig===prev){const F=G.fac[prev];const loss=Math.min(F.gold,Math.round(F.gold*.35));F.gold-=loss;const g=armyAt(c.id);if(g&&g.owner===prev)for(const u of g.units)u.s-=rand(.05,.15);c.unrest=55;G.cfx.push({k:'battle',x:c.x,y:c.y,life:0,max:2});
@@ -586,7 +602,8 @@ const tweens=[];
 function tween(dur,fn){return new Promise(r=>tweens.push({t:0,dur,fn,r}));}
 
 /* ---------------- campaign HUD ---------------- */
-function updateCHUD(){if(!G)return;updateSupply();const F=G.fac.FR;$('cdate').textContent=dateStr(G.turn);$('cgold').textContent=Math.floor(F.gold);$('cinc').textContent='+'+income('FR');
+function updateCHUD(){if(!G)return;updateSupply();
+  const rb=$('cRump');if(G.opt.maga&&G.rump.arrived){const m=rumpMood();rb.classList.remove('hidden');rb.innerHTML=`🇺🇸 <span class="hide-phone">Rump: </span><span style="color:${m[1]}">${m[0]}</span>`;}else rb.classList.add('hidden');const F=G.fac.FR;$('cdate').textContent=dateStr(G.turn);$('cgold').textContent=Math.floor(F.gold);$('cinc').textContent='+'+income('FR');
   $('ccities').textContent=G.clist.filter(c=>c.owner==='FR').length;$('ccaps').textContent=MAJORS.filter(f=>G.fac[f].peace).length+' / 5';
   const fc=$('cfacs');fc.innerHTML='';for(const f of MAJORS){const s=G.fac[f];const d=document.createElement('div');const cls=s.war?'war':s.peace?'peace':'neutral';d.className='fchip '+cls;
     const cvs=document.createElement('canvas');cvs.width=36;cvs.height=24;cvs.getContext('2d').drawImage(FLAGIMG[f],0,0);d.appendChild(cvs);d.appendChild(document.createTextNode(s.war?'War':s.peace?'Peace':'Wary'));d.title=FAC[f].name;fc.appendChild(d);}
@@ -727,6 +744,7 @@ async function confirmDeclare(tgt){const opt=null;const f=armyAt(tgt)?armyAt(tgt
   const ok=await modal(`Declare war on ${FAC[f].name}?`,`<p>${FAC[f].name} is currently not at war with France. Attacking ${G.cities[tgt].name} will bring them into the Coalition against you.</p>`,[{label:'Declare War',v:true,cls:'red'},{label:'Cancel',v:false}]);
   if(!ok)return false;G.fac[f].war=true;G.fac[f].peace=false;log(`France declares war on <b>${FAC[f].name}</b>!`,'#f0b0a0');return true;}
 async function playerClick(sx,sy){if(G.busy||G.over)return;
+  if(G.opt.maga&&G.rump.arrived){const [tx,ty]=ws(...towerPos());if(hyp(sx-tx,sy-(ty-20*CAM.z*.75))<40*CAM.z*.75+10){rumpPanel();return;}}
   const a=hitArmy(sx,sy),c=hitCity(sx,sy);const selA=G.sel&&G.sel.kind==='army'?G.armies.find(x=>x.id===G.sel.id):null;
   if(G.split){const sp=G.split,par=G.armies.find(x=>x.id===sp.pid);const tgt=c?c.id:a?a.node:null;const opt=tgt&&par&&moveOptions(sp.det).find(o=>o.to===tgt);
     if(opt){if(opt.k==='declare'&&!await confirmDeclare(tgt))return;const det=sp.det;G.split=null;
@@ -779,6 +797,7 @@ async function endTurn(){if(G.busy||G.over)return;G.busy=true;G.sel=null;G.split
     for(const a of list){if(!G.armies.includes(a)||!G.fac[f].war)continue;const to=aiDecide(a);if(!to)continue;
       const vis=(()=>{const [x,y]=ws(a.px,a.py);return x>-50&&x<W+50&&y>-50&&y<H+50;})();
       if(vis)await sleep(90);await moveArmy(a,to);a.moved=true;if(await flushPending())return;}}
+  if(G.opt.maga){await rumpTurn();if(await flushPending())return;}
   // new season
   G.turn++;const s=seasonOf(G.turn);
   for(const f in G.fac)if(f!=='NE')G.fac[f].gold+=income(f)*(f==='FR'?D().fr:D().ai);
@@ -810,7 +829,7 @@ function startBattle(o){return new Promise(res=>{
   const w=o.season===3?(Math.random()<.75?'snow':'clear'):o.season===2?(Math.random()<.45?'rain':'clear'):o.season===0?(Math.random()<.35?'fog':Math.random()<.2?'rain':'clear'):(Math.random()<.12?'rain':'clear');
   B={o,res,units:[],smoke:[],fx:[],dirt:[],rings:[],balls:[],texts:[],sparks:[],sched:[],time:0,speed:1,paused:false,sel:new Set(),nid:1,shake:0,
     wind:(Math.random()<.5?-1:1)*rand(5,16),ended:false,endT:0,hover:null,box:null,season:o.season,weather:w,tod:pick(['Morning','Midday','Afternoon','Evening']),
-    pFac:o.pFac,eFac:o.eFac,aiDef:!o.playerAttacks,pGen:o.pGen,initMen:[0,0],lost:[0,0],cardT:0,wp:[],clouds:[],fog:[],lightning:0,intro:2.5};
+    pFac:o.pFac,eFac:o.eFac,aiDef:!o.playerAttacks,pGen:o.pGen,initMen:[0,0],lost:[0,0],cardT:0,wp:[],clouds:[],fog:[],lightning:0,intro:2.5,lasers:[]};
   genTerrain(o.playerAttacks);deploy(o.pUnits,0,o.pFac);deploy(o.eUnits,1,o.eFac);
   for(const u of B.units)B.initMen[u.side]+=u.men;
   const wn=B.weather==='snow'?260:B.weather==='rain'?380:0;for(let i=0;i<wn;i++)B.wp.push({x:rand(0,W),y:rand(0,H),s:rand(.5,1),v:rand(.7,1.3)});
@@ -822,6 +841,7 @@ function startBattle(o){return new Promise(res=>{
   $('bnameL').textContent=o.pGen?'La Grande Armée':FAC[o.pFac].adj+' Army';$('bnameR').textContent=FAC[o.eFac].adj+(o.eFac==='NE'?' Garrison':' Army');
   $('bname').textContent=o.title;$('bsub').textContent=`${SEASONS[o.season]} · ${B.tod}${B.weather!=='clear'?' · '+{snow:'Snow',rain:'Rain',fog:'Fog'}[B.weather]:''}`;
   buildCards();setSpeed(1);B.paused=false;$('bPause').classList.remove('on');
+  const rm=G&&G.opt&&G.opt.maga&&G.rump&&G.rump.arrived&&!quickBattle;B.laserOK=rm&&rumpSide()==='FR';B.evilT=rm&&rumpSide()==='CO'&&Math.random()<.6?rand(20,55):-1;$('bLaser').classList.toggle('hidden',!B.laserOK);$('bLaser').disabled=false;
   banner(o.title,(o.playerAttacks?'You are the attacker — drive the enemy from the field':'Hold the line — break the enemy assault')+(PHONE&&H>W?' · Tip: rotate to landscape for a wider view':''),3.2);sfx('drum');
 });}
 
@@ -1044,6 +1064,7 @@ function updParts(dt){const w=B.wind;
   for(let i=B.rings.length-1;i>=0;i--){const p=B.rings[i];p.life+=dt;if(p.life>=p.max)sw(B.rings,i);}
   for(let i=B.sparks.length-1;i>=0;i--){const p=B.sparks[i];p.life+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.life>=p.max)sw(B.sparks,i);}
   for(let i=B.texts.length-1;i>=0;i--){const p=B.texts[i];p.life+=dt;p.y-=dt*14;if(p.life>=p.max)sw(B.texts,i);}
+  for(let i=B.lasers.length-1;i>=0;i--){const p=B.lasers[i];p.life+=dt;if(p.life>=p.max)sw(B.lasers,i);}
   for(const c of B.clouds){c.x+=w*1.5*dt;if(c.x>BW+500)c.x=-500;if(c.x<-500)c.x=BW+500;}
   for(const f of B.fog){f.x+=w*f.v*dt;if(f.x>BW+350)f.x=-350;if(f.x<-350)f.x=BW+350;}}
 
@@ -1067,6 +1088,7 @@ function updateBattle(rdt){
   if(B.ended){B.endT+=rdt;if(B.endT>2.2&&$('bend').classList.contains('hidden'))showEnd();}
   const steps=B.paused?0:B.speed;for(let i=0;i<steps;i++)stepBattle(rdt*(B.ended?.4:1));
   B.shake*=Math.pow(.015,rdt);B.lightning=Math.max(0,B.lightning-rdt*3);
+  if(B.evilT>0&&!B.ended&&B.time>B.evilT){B.evilT=-1;const t=B.units.filter(u=>u.side===0&&!u.gone&&u.state!=='rout').sort((a,b)=>b.men-a.men)[0];if(t){ftext(t.x,t.y-40,'⚠ INCOMING RUMP LASER!','#ff6080');battleLaser(t,1);}}
   if(B.weather==='rain'&&!B.paused&&Math.random()<rdt*.05){B.lightning=1;setTimeout(()=>sfx('boom',.5),rand(300,1500));}
   B.cardT-=rdt;if(B.cardT<=0){B.cardT=.25;updateCards();updateBHUD();}}
 function stepBattle(dt){B.time+=dt;
@@ -1091,6 +1113,12 @@ function finishBattle(){if(!B)return;const won=B.won;
   if(G&&quickBattle===false){mode='campaign';$('chud').classList.remove('hidden');updateCHUD();}r({won});}
 $('bendBtn').onclick=()=>{sfx('tick');finishBattle();};
 $('bRetreat').onclick=async()=>{if(!B||B.ended)return;B.paused=true;const ok=await modal('Sound the retreat?','<p>Your army will abandon the field. This counts as a defeat, but saves the survivors from further slaughter.</p>',[{label:'Retreat',v:true,cls:'red'},{label:'Fight on',v:false,cls:'gold'}]);B.paused=false;if(ok)endBattle(false,true);};
+function battleLaser(t,evil){B.lasers.push({x:t.x,y:t.y,life:0,max:1.8});sfx('laser');B.shake+=3;
+  B.sched.push({at:B.time+.55,f:()=>{explosion(t.x,t.y);explosion(t.x+rand(-25,25),t.y+rand(-15,15));for(let i=0;i<4;i++)crater(t.x+rand(-30,30),t.y+rand(-20,20),rand(6,10));B.shake+=8;ftext(t.x,t.y-30,evil?'RUMP STRIKES!':'SPACE LASER!','#ff8aa0');
+    if(!t.gone)damage(t,t.men*.8,'shell');for(const e of B.units)if(!e.gone&&e!==t&&e.side===t.side&&dist(e,t)<70)damage(e,e.men*.3,'shell');}});}
+$('bLaser').onclick=()=>{if(!B||!B.laserOK||B.ended)return;const tgts=B.units.filter(u=>u.side===1&&!u.gone&&u.state!=='rout');let t=null;
+  for(const u of B.sel){if(u.order&&u.order.target&&alive(u.order.target)&&u.order.target.side===1){t=u.order.target;break;}}
+  if(!t)t=tgts.sort((a,b)=>b.men-a.men)[0];if(!t)return;B.laserOK=false;$('bLaser').disabled=true;battleLaser(t,0);};
 $('bPause').onclick=()=>{if(!B)return;B.paused=!B.paused;$('bPause').classList.toggle('on',B.paused);};
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>B&&setSpeed(+b.dataset.sp));
 
@@ -1138,6 +1166,10 @@ function drawBattle(){const g=ctx;g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle='#
   g.strokeStyle='rgba(255,220,140,.9)';g.lineWidth=1.2;for(const p of B.sparks){g.globalAlpha=1-p.life/p.max;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.025,p.y-p.vy*.025);g.stroke();}
   g.globalAlpha=1;g.globalCompositeOperation='source-over';
   for(const r of B.rings){const k=r.life/r.max;g.strokeStyle=`rgba(255,245,220,${(1-k)*.5})`;g.lineWidth=2*(1-k)+.5;g.beginPath();g.arc(r.x,r.y,lerp(r.r,r.r1,ease(k)),0,7);g.stroke();}
+  // space lasers
+  g.globalCompositeOperation='lighter';for(const p of B.lasers){const k=p.life/p.max,a=k<.12?k/.12:Math.max(0,1-(k-.12)/.88),w=10+Math.sin(t*40)*3,top=BC.y-H/s-50;
+    const gr=g.createLinearGradient(p.x-w*2,0,p.x+w*2,0);gr.addColorStop(0,'rgba(255,40,80,0)');gr.addColorStop(.35,`rgba(255,40,90,${.6*a})`);gr.addColorStop(.5,`rgba(255,255,255,${a})`);gr.addColorStop(.65,`rgba(255,40,90,${.6*a})`);gr.addColorStop(1,'rgba(255,40,80,0)');
+    g.fillStyle=gr;g.fillRect(p.x-w*2,top,w*4,p.y-top);g.globalAlpha=a;g.drawImage(SPR.glow,p.x-70,p.y-70,140,140);g.globalAlpha=1;}g.globalCompositeOperation='source-over';
   // flags
   for(const u of live)drawFlag(g,u,t);
   // clouds & fog
@@ -1193,10 +1225,10 @@ function drawAtmos(g){const t=performance.now()/1000;
 function updateCampaign(dt){for(let i=tweens.length-1;i>=0;i--){const w=tweens[i];w.t+=dt;const k=Math.min(1,w.t/w.dur);w.fn(k);if(k>=1){tweens.splice(i,1);w.r();}}
   if(mode==='title'){CAM.x+=dt*6;if(CAM.x>MAPW*.7)CAM.x=MAPW*.3;CAM.z=1.5;}
   keyPan(dt,false);clampCam();
-  for(let i=G.cfx.length-1;i>=0;i--){const p=G.cfx[i];p.life+=dt;if(p.life>p.max)G.cfx.splice(i,1);}
+  for(let i=G.cfx.length-1;i>=0;i--){const p=G.cfx[i];p.life+=dt;if(p.life>p.max)G.cfx.splice(i,1);}G.shake=(G.shake||0)*Math.pow(.03,dt);
   for(const c of G.clouds){c.x+=c.v*dt;if(c.x>MAPW+300)c.x=-300;}
   if(G.terrDirty)computeTerritory();}
-function drawCampaign(){const g=ctx;g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle='#0d0b08';g.fillRect(0,0,W,H);const s=mapScale(),t=performance.now()/1000;
+function drawCampaign(){const g=ctx;g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle='#0d0b08';g.fillRect(0,0,W,H);if(G.shake>.1)g.translate(rand(-1,1)*G.shake,rand(-1,1)*G.shake);const s=mapScale(),t=performance.now()/1000;
   g.save();g.translate(W/2,H/2);g.scale(s,s);g.translate(-CAM.x,-CAM.y);
   g.drawImage(mapCan,0,0,MAPW,MAPH);g.drawImage(terrCan,0,0,MAPW,MAPH);
   const se=seasonOf(G.turn);
@@ -1238,10 +1270,121 @@ function drawCampaign(){const g=ctx;g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle=
     if(CAM.z>1.15||c.cap){g.font=`${c.cap?700:600} ${c.cap?13:11.5}px Cinzel, Georgia, serif`;g.textAlign='center';g.lineWidth=3.2;g.strokeStyle='rgba(245,235,205,.9)';g.lineJoin='round';g.strokeText(c.name,x,y+18*sz+4);g.fillStyle='#2a1c0c';g.fillText(c.name,x,y+18*sz+4);}}
   // armies
   const arms=G.armies.slice().sort((a,b)=>a.py-b.py);for(const a of arms){const [x,y]=ws(a.px,a.py);if(x<-60||x>W+60||y<-60||y>H+60)continue;drawToken(g,a,x,y-16*sz,sz,t);}
+  for(const c of G.clist)if(c.rad>0){const [x,y]=ws(c.x,c.y);g.globalAlpha=.55+.3*Math.sin(t*3);g.fillStyle='rgba(140,255,80,.25)';g.beginPath();g.arc(x,y,26*sz,0,7);g.fill();g.globalAlpha=1;g.font=`${16*sz}px serif`;g.textAlign='center';g.fillText('☢',x,y-14*sz);}
+  if(G.opt.maga&&G.rump.arrived)drawTower(g,t,sz);
+  drawRumpFx(g,t);
   // hover tooltip info line for option
   // winter snow particles
   if(se===3&&mode==='campaign'){g.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<90;i++){const px=(hashStr('x'+i)*W+t*(12+i%7*3))%W,py=(hashStr('y'+i)*H+t*(25+i%5*8))%H;g.beginPath();g.arc(px,py,1+(i%3)*.6,0,7);g.fill();}}
   const vg=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.4,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,5,0,.55)');g.fillStyle=vg;g.fillRect(0,0,W,H);}
+/* ---------------- MAGA MODE: Tonald Rump ---------------- */
+let USFLAG=null;function usFlag(){if(USFLAG)return USFLAG;const c=mk(38,20),g=c.getContext('2d');for(let i=0;i<13;i++){g.fillStyle=i%2?'#f4f4f0':'#c41e2e';g.fillRect(0,i*20/13,38,20/13+.3);}
+  g.fillStyle='#1f2f6f';g.fillRect(0,0,16,10.8);g.fillStyle='#fff';for(let y=0;y<4;y++)for(let x=0;x<5;x++){g.fillRect(1.5+x*3+(y%2)*1.5,1.3+y*2.4,.9,.9);}USFLAG=c;return c;}
+const towerPos=()=>P(-9.4,49.6);
+function drawTower(g,t,sz){const [tx,ty]=towerPos();const [x,y0]=ws(tx,ty);const y=y0+Math.sin(t*1.5)*3;if(x<-120||x>W+120||y<-160||y>H+120)return;
+  g.save();g.translate(x,y);g.scale(sz*1.15,sz*1.15);
+  // swirling portal
+  g.save();g.scale(1,.35);for(let i=0;i<3;i++){g.strokeStyle=`rgba(${i?'190,90,255':'120,220,255'},${.55-i*.12})`;g.lineWidth=3-i;g.beginPath();g.arc(0,40,30+i*7,t*2+i,t*2+i+4.5);g.stroke();}g.restore();
+  g.globalCompositeOperation='lighter';g.globalAlpha=.35+.15*Math.sin(t*3);g.drawImage(SPR.glow,-46,-60,92,110);g.globalAlpha=1;g.globalCompositeOperation='source-over';
+  // tower
+  const gr=g.createLinearGradient(-12,0,12,0);gr.addColorStop(0,'#8a6418');gr.addColorStop(.45,'#ffe08a');gr.addColorStop(1,'#9a6a10');
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(-10,-38,24,54);g.fillStyle=gr;g.fillRect(-12,-42,24,54);g.fillRect(-8,-52,16,12);
+  g.fillStyle='rgba(60,30,0,.5)';for(let r=0;r<7;r++)for(let k=0;k<3;k++)g.fillRect(-8+k*6,-38+r*7,3,4);
+  g.fillStyle='#3a1a00';g.font='900 11px Cinzel';g.textAlign='center';g.fillText('RUMP',0,10);
+  g.strokeStyle='#2a1c0c';g.lineWidth=1.5;g.beginPath();g.moveTo(0,-52);g.lineTo(0,-72);g.stroke();flagWave(g,usFlag(),0,-72,24,13,t,1.8);
+  g.restore();
+  const [cx]=ws(tx,ty);const m=rumpMood();g.font='700 11px Cinzel, Georgia';g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.8)';g.strokeText('Tonald Rump',cx,y0+40*sz);g.fillStyle='#ffd88a';g.fillText('Tonald Rump',cx,y0+40*sz);
+  g.font='italic 11px Georgia';g.strokeText(m[0],cx,y0+54*sz);g.fillStyle=m[1];g.fillText(m[0],cx,y0+54*sz);}
+function rumpSide(){const f=G.rump.favor;return f>25?'FR':f<-25?'CO':'NONE';}
+function rumpMood(){const f=G.rump.favor;return f>=60?['Adores you','#7ab8ff']:f>25?['Friendly','#9fd0ff']:f>-25?['Unpredictable','#e8d08a']:f>-60?['Annoyed','#f0a070']:['FURIOUS','#ff5040'];}
+const RPOSTS={
+  ally:['Napoleon is doing a fantastic job. Short guy, but tremendous. Many people are saying it!','Just used my beautiful space laser on the Coalition. Nobody has lasers like mine. NOBODY!','France is great again. Thanks to me, mostly.','The Austrians called me. They are very nervous. As they should be!'],
+  foe:['France is a total disaster. Very unfair to me. SAD!','Napoleon never sent me a medal. Disgraceful! Maybe he gets a missile instead.','Little Napoleon is a loser. Very low energy emperor. Bad!','Waterloo? I love Waterloo. Big fan of Wellington, tremendous guy.'],
+  meh:['Thinking about which side to be on. I will decide in two weeks.','1806 is a beautiful year, much better than 1805, which was a total disaster.','Who is this Wellington? Never heard of him. Overrated!','Some people say I should nuke somebody. Maybe. We will see what happens!','Europe has the best castles. I could build better ones, believe me.'],
+  bribe:['King George sent me a BEAUTIFUL golden crown. Classy guy! France, not so classy.','The Tsar says I am the greatest emperor in history. Smart man, very smart!','The Austrians named a waltz after me. Very catchy. France could learn something!','Got a huge box of English tea from London. Much better than croissants, frankly.'],
+};
+const FAVOURS=[
+  {id:'crowd',icon:'📣',name:'Praise his crowd sizes',cost:0,gain:6,post:'Napoleon says my crowds are bigger than at his coronation. TRUE! Biggest crowds ever.'},
+  {id:'croissant',icon:'🥐',name:'Send a big box of croissants',cost:30,gain:15,post:'Napoleon sent me the biggest box of croissants ever made. Huge box. Very buttery. Thank you!'},
+  {id:'boulevard',icon:'🛣️',name:'Name a boulevard after him',cost:60,gain:22,post:'The Boulevard Rump in Paris — most beautiful boulevard ever built, bigger than the Champs-Élysées!'},
+  {id:'medal',icon:'🏅',name:'Award him a peace medal',cost:90,gain:32,post:'Just received the Grand Peace Medal of the Legion of Honour. Many say I deserve it more than anyone in history!'},
+  {id:'golf',icon:'⛳',name:'Let him build a golf course in Provence',cost:150,gain:45,post:'Rump National Provence — the greatest golf course in all of Europe. Opening soon! (Marseille unrest +25)'}];
+function rumpPost(txt){G.rump.post=txt;log(`🇺🇸 <b>@RealTonaldRump:</b> <i>“${txt}”</i>`,'#ffc8b0');}
+function setFavor(v){const before=rumpSide();G.rump.favor=clamp(v,-100,100);const after=rumpSide();
+  if(before!==after){if(after==='FR')log('🇺🇸 Tonald Rump is now <b>on your side</b>!','#9fd0ff');else if(after==='CO')log('🇺🇸 Tonald Rump has <b>turned against France</b>!','#ff8060');else log('🇺🇸 Tonald Rump is <b>undecided</b> again.','#e8d08a');}}
+async function rumpPanel(){const R=G.rump;
+  const body=()=>{const m=rumpMood(),sd=rumpSide();return `<div class="rump"><div class="em">TR</div><div style="flex:1"><b style="font-family:Cinzel;color:#ffd88a">Tonald Rump</b> · President from the Future<br>
+    Mood: <b style="color:${m[1]}">${m[0]}</b> · ${sd==='FR'?'Fighting <b>for France</b>':sd==='CO'?'Striking <b>against France</b>':'Could strike <b>anyone</b>'}<div class="mood" style="margin-top:6px"><i style="left:calc(${(R.favor+100)/2}% - 2px)"></i></div></div></div>
+    ${R.post?`<div class="post">“${R.post}”<small>— @RealTonaldRump</small></div>`:''}
+    <div style="font-size:14px;color:#cdbb8c;margin-bottom:6px">His mood drifts every season and the Coalition courts him too. One favour of each kind per season:</div>
+    <div class="fav">${FAVOURS.map(f=>{const used=R.done[f.id],poor=G.fac.FR.gold<f.cost;return `<button class="btn" data-fv="${f.id}" ${used||poor||G.busy?'disabled':''}><span>${f.icon} ${f.name}</span><span>${used?'done ✓':f.cost?f.cost+' ⚜':'free'}</span></button>`;}).join('')}</div>`;};
+  const act=e=>{const b=e.target.closest('[data-fv]');if(!b||b.disabled)return;const f=FAVOURS.find(x=>x.id===b.dataset.fv);if(G.fac.FR.gold<f.cost)return;
+    G.fac.FR.gold-=f.cost;R.done[f.id]=true;R.uses[f.id]=(R.uses[f.id]||0)+1;let gain=f.gain/(1+(R.uses[f.id]-1)*.2);
+    if(f.id==='crowd'&&Math.random()<.3){gain=-5;rumpPost('Napoleon says my crowds are big. Of course they are! Everybody knows that. Fake news to suggest otherwise!');}
+    else rumpPost(f.post);
+    if(f.id==='golf'&&G.opt.unrest){const m=G.cities.marseille;if(m.owner==='FR')m.unrest=Math.min(100,m.unrest+25);}
+    setFavor(R.favor+gain);sfx('tick');G.cfx.push({k:'ring',x:towerPos()[0],y:towerPos()[1],life:0,max:1,col:'255,210,120'});$('mB').innerHTML=body();updateCHUD();};
+  await modal('🇺🇸 The Rump Administration',body(),[{label:'Close',v:1}],act);}
+$('cRump').onclick=()=>{if(G&&!G.busy)rumpPanel();};
+async function panTo(x,y,dur){const x0=CAM.x,y0=CAM.y;await tween(dur,k=>{CAM.x=lerp(x0,x,ease(k));CAM.y=lerp(y0,y,ease(k));clampCam();});}
+function boomAt(c,big){G.cfx.push({k:'boom',x:c.x+rand(-4,4),y:c.y+rand(-4,4),life:0,max:1.4,s:big});G.shake=Math.max(G.shake,4*big);sfx('boom',.8);}
+async function rumpArrive(){const R=G.rump;R.arrived=true;R.favor=rint(-10,20);const [tx,ty]=towerPos();await panTo(tx+150,ty,.8);
+  G.cfx.push({k:'portal',x:tx,y:ty,life:0,max:3});sfx('laser',.8);G.shake=6;await sleep(1200);
+  await modal('⚡ A Rift in Time ⚡',`<div class="rump"><div class="em">TR</div><div>A blinding tear opens in the sky over the Atlantic. Out steps <b>Tonald Rump</b>, President of a country that does not exist yet, with a time-travelling arsenal of <b>nuclear missiles, hypersonic rockets and orbital space lasers</b>.</div></div>
+    <div class="post">“I'm going to make Europe great again. Maybe with France, maybe not. Nobody knows. Even I don't know! We'll see what happens.”<small>— @RealTonaldRump</small></div>
+    <p>Nobody can predict which side he will take. Keep him flattered with croissants, medals and other favours from the <b>🇺🇸 Rump</b> button, or face the consequences.</p>`,[{label:'Oh no.',v:1,cls:'gold'}]);
+  rumpPost('Just arrived in 1805. Very old, very dusty. Lots of horses. I can fix it!');updateCHUD();}
+function pickRumpTarget(side){let pool=G.armies.filter(a=>a.owner!=='NE'&&!(MAJORS.includes(a.owner)&&G.fac[a.owner].peace));
+  if(side==='FR')pool=pool.filter(a=>a.owner!=='FR');else if(side==='CO')pool=pool.filter(a=>a.owner==='FR');
+  if(!pool.length)return null;pool.sort((a,b)=>armyStr(b)-armyStr(a));const a=pool[Math.min(pool.length-1,Math.floor(Math.random()*Math.min(3,pool.length)))];
+  const f=Math.abs(G.rump.favor);const r=Math.random();const w=r<(f>60?.3:.15)?'nuke':r<.55?'laser':'missile';return{army:a,city:a.node,w};}
+async function rumpStrike(tg){const c=G.cities[tg.city];const R=G.rump;const victim=FAC[(armyAt(c.id)||c).owner].adj;
+  const names={missile:'a hypersonic missile barrage',laser:'an orbital SPACE LASER',nuke:'a TACTICAL NUKE'};
+  banner('🇺🇸 INCOMING!',`Tonald Rump fires ${names[tg.w]} at ${c.name}`,2.6);await panTo(c.x,c.y,.7);const [tx,ty]=towerPos();
+  const fly=(dur,arc)=>{G.cfx.push({k:'missile',x0:tx,y0:ty,x1:c.x+rand(-8,8),y1:c.y+rand(-6,6),life:0,max:dur,arc});sfx('missile',.8);};
+  if(tg.w==='missile'){for(let i=0;i<3;i++)setTimeout(()=>fly(1.3,120+i*30),i*180);await sleep(1750);for(let i=0;i<3;i++){boomAt(c,1);await sleep(140);}}
+  else if(tg.w==='laser'){G.cfx.push({k:'laser',x:c.x,y:c.y,life:0,max:2});sfx('laser');await sleep(800);boomAt(c,1.6);await sleep(1100);}
+  else{fly(1.7,240);await sleep(1750);G.cfx.push({k:'nuke',x:c.x,y:c.y,life:0,max:5.5});sfx('nuke');G.shake=16;await sleep(3000);}
+  const a=armyAt(c.id);let res='';
+  if(a){if(tg.w==='missile'){for(const u of a.units)u.s-=rand(.3,.55);res=`The ${FAC[a.owner].adj} army is shredded.`;}
+    else{for(const u of a.units)u.s=0;res=`The ${FAC[a.owner].adj} army is <b>annihilated</b>.`;}
+    cleanArmy(a);}
+  if(tg.w==='nuke'){c.rad=4;c.food=0;if(G.opt.unrest&&c.owner!=='NE')c.unrest=Math.min(100,c.unrest+40);
+    for(const e of G.adj[c.id]){const o=armyAt(e.to);if(o){for(const u of o.units)u.s-=rand(.1,.25);cleanArmy(o);}}res+=` ${c.name} lies in radioactive ruins (no income or food for 4 seasons).`;}
+  log(`🇺🇸 Rump strikes ${c.name}! ${res}`,victim==='French'?'#ff8060':'#9fd0ff');
+  rumpPost(tg.w==='nuke'?`Just nuked ${c.name}. Very powerful. People are saying it was the most beautiful explosion they ever saw!`:pick(victim==='French'?RPOSTS.foe:rumpSide()==='FR'?RPOSTS.ally:RPOSTS.meh));
+  if(tg.w==='nuke'||victim==='French')PENDING.push([tg.w==='nuke'?`☢ Nuclear strike on ${c.name}!`:`🇺🇸 Rump strikes ${c.name}!`,`<p>${res}</p><div class="post">“${R.post}”<small>— @RealTonaldRump</small></div>`]);
+  updateSupply();updateCHUD();}
+async function rumpTurn(){const R=G.rump;
+  if(!R.arrived){if(G.turn+1>=R.at)await rumpArrive();return;}
+  R.done={};setFavor(R.favor+rand(-14,6));
+  const r=Math.random();if(r<.22){setFavor(R.favor-rand(15,30));rumpPost(pick(RPOSTS.bribe));}else if(r<.36){const sw=rand(20,40)*(Math.random()<.5?-1:1);setFavor(R.favor+sw);rumpPost(sw>0?pick(RPOSTS.ally):pick(RPOSTS.foe));}
+  else if(r<.5)rumpPost(pick(RPOSTS.meh));
+  const side=rumpSide();
+  if(Math.random()<.3+Math.abs(R.favor)/220){const tg=pickRumpTarget(Math.random()<.2?'NONE':side);if(tg)await rumpStrike(tg);}
+  if(R.favor<=-85&&Math.random()<.5){await modal('☢ FULL NUCLEAR ARSENAL ☢',`<div class="post">“France has been VERY nasty to me. Total disrespect! I am launching EVERYTHING. Sorry, not sorry!”<small>— @RealTonaldRump</small></div><p>Missiles streak across the sky towards French cities…</p>`,[{label:'Brace!',v:1,cls:'red'}]);
+    const tg=G.clist.filter(c=>c.owner==='FR'&&c.id!=='paris'&&!c.rad).sort((a,b)=>b.val-a.val).slice(0,2);for(const c of tg)await rumpStrike({city:c.id,w:'nuke'});setFavor(R.favor+30);}
+  updateCHUD();}
+function drawRumpFx(g,t){const z=CAM.z*.8;
+  for(const p of G.cfx){const k=p.life/p.max;
+    if(p.k==='missile'){const pos=kk=>{const x=lerp(p.x0,p.x1,kk),y=lerp(p.y0,p.y1,kk)-p.arc*4*kk*(1-kk);return ws(x,y);};
+      g.lineCap='round';for(let i=0;i<14;i++){const k0=Math.max(0,k-i*.018),k1=Math.max(0,k-(i+1)*.018);const [a1,b1]=pos(k0),[a2,b2]=pos(k1);g.strokeStyle=`rgba(240,235,225,${(1-i/14)*.7})`;g.lineWidth=(4-i*.2)*z*.6;g.beginPath();g.moveTo(a1,b1);g.lineTo(a2,b2);g.stroke();}
+      const [hx,hy]=pos(k);g.globalCompositeOperation='lighter';g.drawImage(SPR.glow,hx-12,hy-12,24,24);g.globalCompositeOperation='source-over';}
+    else if(p.k==='laser'){const [x,y]=ws(p.x,p.y);const a=k<.15?k/.15:Math.max(0,1-(k-.15)/.85);const w=(10+Math.sin(t*40)*3)*z;
+      g.globalCompositeOperation='lighter';const gr=g.createLinearGradient(x-w*2,0,x+w*2,0);gr.addColorStop(0,'rgba(255,40,80,0)');gr.addColorStop(.35,`rgba(255,40,90,${.6*a})`);gr.addColorStop(.5,`rgba(255,255,255,${a})`);gr.addColorStop(.65,`rgba(255,40,90,${.6*a})`);gr.addColorStop(1,'rgba(255,40,80,0)');
+      g.fillStyle=gr;g.fillRect(x-w*2,-20,w*4,y+20);g.globalAlpha=a;g.drawImage(SPR.glow,x-60*z,y-60*z,120*z,120*z);g.globalAlpha=1;g.globalCompositeOperation='source-over';}
+    else if(p.k==='boom'){const [x,y]=ws(p.x,p.y);g.globalCompositeOperation='lighter';g.globalAlpha=1-k;const r=(18+k*40)*z*p.s;g.drawImage(SPR.fire,x-r,y-r,r*2,r*2);g.globalCompositeOperation='source-over';
+      g.globalAlpha=(1-k)*.8;const r2=(10+k*60)*z*p.s;g.drawImage(SPR.dark[0],x-r2,y-r2*1.3,r2*2,r2*2);g.globalAlpha=1;g.strokeStyle=`rgba(255,230,180,${1-k})`;g.lineWidth=2;g.beginPath();g.arc(x,y,k*70*z*p.s,0,7);g.stroke();}
+    else if(p.k==='nuke'){const [x,y]=ws(p.x,p.y);
+      if(k<.1){g.fillStyle=`rgba(255,255,245,${(1-k/.1)*.95})`;g.fillRect(-50,-50,W+100,H+100);}
+      g.strokeStyle=`rgba(255,240,210,${Math.max(0,.8-k)})`;g.lineWidth=3;g.beginPath();g.ellipse(x,y,k*420*z,k*150*z,0,0,7);g.stroke();
+      const rise=Math.min(1,k*2.2),h=rise*110*z,fade=k>.7?1-(k-.7)/.3:1;
+      for(let i=0;i<10;i++){const yy=y-h*i/10,r=(10+i*.6)*z;g.globalAlpha=.75*fade;g.drawImage(SPR.dark[i%3],x-r,yy-r,r*2,r*2);}
+      const cr=(30+rise*40)*z;for(let i=0;i<14;i++){const a=i/14*Math.PI*2+t*.3,dx=Math.cos(a)*cr*.75,dy=Math.sin(a)*cr*.3;g.globalAlpha=.8*fade;g.drawImage(SPR.dark[i%3],x+dx-cr*.6,y-h+dy-cr*.6,cr*1.2,cr*1.2);}
+      g.globalCompositeOperation='lighter';g.globalAlpha=Math.max(0,1-k*1.3);const fr=(30+rise*45)*z;g.drawImage(SPR.fire,x-fr,y-h-fr*.8,fr*2,fr*1.6);g.drawImage(SPR.fire,x-fr*.6,y-fr*.6,fr*1.2,fr*1.2);
+      g.globalAlpha=1;g.globalCompositeOperation='source-over';}
+    else if(p.k==='portal'){const [x,y]=ws(p.x,p.y);const a=Math.sin(k*Math.PI);g.globalCompositeOperation='lighter';for(let i=0;i<5;i++){g.strokeStyle=`rgba(${i%2?'190,90,255':'120,220,255'},${a*.8})`;g.lineWidth=4;g.beginPath();g.arc(x,y,(20+i*14)*z*a,t*3+i,t*3+i+4);g.stroke();}
+      g.globalAlpha=a;g.drawImage(SPR.glow,x-90*z,y-90*z,180*z,180*z);g.globalAlpha=1;g.globalCompositeOperation='source-over';}}}
 function star(g,x,y,r,n){g.beginPath();for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,rr=i%2?r*.5:r;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}g.closePath();g.fill();}
 function drawToken(g,a,x,y,sz,t){const F=FAC[a.owner];const sel=G.sel&&G.sel.kind==='army'&&G.sel.id===a.id;const dim=(a.owner==='FR'&&a.moved)||(MAJORS.includes(a.owner)&&G.fac[a.owner].peace);
   g.save();g.translate(x,y);g.scale(sz,sz);if(dim)g.globalAlpha=.62;
@@ -1335,17 +1478,18 @@ let quickBattle=false;
 const HELP=`<p><b>Objective.</b> Force the great powers to make peace. A power sues for peace when you take its capital (<b>Vienna, Berlin, Moscow, Madrid, London</b>) or most of its home cities. Once Austria, Prussia, Russia and Spain are out of the war (at least three of them beaten), <b>Britain signs the Peace of Amiens and you win</b> — no need to invade England. If <b>Paris</b> falls, the Empire falls. The campaign ends after Winter 1815.</p>
 <p><b>Campaign.</b> Click an army (flag token), then a highlighted neighbouring city to march, join forces or attack. Each army marches once per season. Sea routes (dotted) allow naval crossings. Click your own cities to raise infantry, cavalry and artillery with gold. Armies resting in friendly cities recover strength. Beware the Russian winter.</p>
 <p><b>Optional rules</b> (chosen when you start a campaign). <b>Supply lines:</b> armies must be connected to Paris through French-held cities — cut-off armies lose strength, can't recover and fight with lower morale (look for the red <b>!</b>). <b>Food:</b> each regiment eats 2 food a season (cavalry 3) from the city it stands in; cities refill with the harvest, shortfalls are bought with gold while in supply, otherwise the army starves (🍞). <b>Unrest:</b> levies, hunger and occupation raise unrest (🔥), which cuts income; at high unrest a city may revolt. Garrisons and festivities calm it.</p>
+<p><b>MAGA Mode</b> (optional): Tonald Rump arrives from the future with nuclear missiles, hypersonic rockets and space lasers. His mood drifts every season and the Coalition courts him too — click <b>🇺🇸 Rump</b> or his golden tower in the Atlantic to placate him with croissants, medals, a boulevard or a golf course. On your side he blasts Coalition armies and gives you one <b>📡 Space Laser</b> per battle; against you, he targets yours.</p>
 <p><b>Split armies</b> with ✂ in the army panel, then click where to send the detachment. <b>Save / Load</b> from the top bar — the game also autosaves every season, and you can export a save file.</p>
 <p><b>On a phone:</b> tap an army then a highlighted city to move; drag to pan, pinch to zoom. In battle, tap your regiments (or their cards / <b>All</b>) to select, tap the ground to move, tap an enemy to attack, and use <b>Charge</b> / <b>Halt</b>.</p><p><b>Battles.</b> Command each battle in real time or auto-resolve it. Select regiments with click/drag, right-click to move or attack (on touch: tap ground). <b>C</b> orders a bayonet charge, <b>H</b> halts, <b>Q</b> selects all, <b>Space</b> pauses, wheel zooms, WASD pans. Infantry form <b>square</b> against cavalry; artillery is deadly at range and murderous with canister up close; cavalry shatters guns and wavering lines. Break the enemy's morale to win.</p>`;
 function toTitle(){mode='title';quickBattle=false;newGame();computeTerritory();CAM.z=1.5;$('title').classList.remove('hidden');$('chud').classList.add('hidden');$('bhud').classList.add('hidden');$('cside').classList.add('hidden');$('tip').classList.add('hidden');}
 /* ---------------- save / load ---------------- */
 const SKEY='eoe_save_';
 function serialize(){return{v:1,diff:DIFF,opt:G.opt,turn:G.turn,nid:G.nid,fac:G.fac,saved:Date.now(),
-  cities:G.clist.map(c=>[c.id,c.owner,c.orig,c.rec,Math.round(c.food),Math.round(c.unrest),c.calm?1:0]),
+  rump:G.rump,cities:G.clist.map(c=>[c.id,c.owner,c.orig,c.rec,Math.round(c.food),Math.round(c.unrest),c.calm?1:0,c.rad||0]),
   armies:G.armies.map(a=>({id:a.id,o:a.owner,n:a.node,u:a.units.map(u=>[u.t,+u.s.toFixed(3)]),m:a.moved?1:0,g:a.general||null,f:a.forced?1:0,h:a.hungry?1:0}))};}
 function deserialize(d){if(!d||d.v!==1||!Array.isArray(d.cities)||!Array.isArray(d.armies))throw new Error('Not an Eagles of Empire save');
   DIFF=DIFFS[d.diff]?d.diff:'normal';newGame(d.opt);G.turn=d.turn|0;G.nid=d.nid|0;for(const f in d.fac)if(G.fac[f])Object.assign(G.fac[f],d.fac[f]);
-  for(const [id,o,or,rec,food,unr,calm] of d.cities){const c=G.cities[id];if(!c)continue;Object.assign(c,{owner:o,orig:or,rec:rec|0,food:+food||0,unrest:+unr||0,calm:!!calm});}
+  for(const [id,o,or,rec,food,unr,calm,rad] of d.cities){const c=G.cities[id];if(!c)continue;Object.assign(c,{owner:o,orig:or,rec:rec|0,food:+food||0,unrest:+unr||0,calm:!!calm,rad:rad|0});}if(d.rump)G.rump=Object.assign(G.rump,d.rump);
   G.armies=d.armies.filter(x=>G.cities[x.n]).map(x=>{const c=G.cities[x.n];return{id:x.id,owner:x.o,node:x.n,units:x.u.map(([t,s])=>({t,s})),moved:!!x.m,general:x.g,forced:!!x.f,hungry:!!x.h,px:c.x,py:c.y};});
   G.terrDirty=true;updateSupply();}
 function saveTo(slot){try{localStorage.setItem(SKEY+slot,JSON.stringify(serialize()));return true;}catch(e){return false;}}
@@ -1369,6 +1513,7 @@ function startLoaded(d){deserialize(d);computeTerritory();enterCampaign();const 
 async function setupMenu(){const o=Object.assign({},OPT);let diff=DIFF;
   const OPTS=[['supply','Supply lines','Armies must stay linked to their capital through friendly cities. Cut-off armies wither, cannot recover and fight with lower morale. Only Britain can supply across the sea.'],
     ['food','Food & foraging','Armies eat from the city they stand in. Cities refill with the harvest. Shortfalls are bought with gold if in supply — otherwise troops starve. Stripping a city bare angers its people.'],
+    ['maga','MAGA Mode — Make Austerlitz Great Again','Tonald Rump, a trigger-happy president from the future, arrives with nuclear missiles, hypersonic rockets and orbital space lasers. Nobody knows whose side he is on. Keep him sweet with croissants, medals and flattery.'],
     ['unrest','Unrest & revolts','Raising levies, hunger and foreign occupation breed unrest, which cuts income. At high unrest a city may revolt and throw off your rule. Garrisons and festivities calm it.']];
   const body=()=>`<div style="text-align:center;font-family:Cinzel;font-size:13px;letter-spacing:.15em;color:#cdbb8c">DIFFICULTY</div><div class="drow">${['easy','normal','hard'].map(k=>`<button class="btn sm ${diff===k?'on':''}" data-df="${k}">${DIFFS[k].name}</button>`).join('')}</div>
     <div style="text-align:center;font-family:Cinzel;font-size:13px;letter-spacing:.15em;color:#cdbb8c">CAMPAIGN RULES</div>`+
@@ -1381,7 +1526,7 @@ $('cSave').onclick=()=>{if(G.busy){return;}saveMenu(true);};
 $('tStart').onclick=async()=>{audioInit();if(!await setupMenu())return;sfx('drum');newGame();computeTerritory();enterCampaign();
   const p=G.cities.strasbourg;CAM.x=p.x;CAM.y=p.y;CAM.z=PHONE?1.4:2;clampCam();updateCHUD();banner('Summer 1805','The Third Coalition marches against France',3);
   log('Britain, Austria and Russia have formed the <b>Third Coalition</b> against France.','#f1d48a');log('The Grande Armée stands at Strasbourg. Austria threatens Bavaria — defend <b>Munich</b>!');
-  const on=['supply','food','unrest'].filter(k=>G.opt[k]).map(k=>({supply:'supply lines',food:'food',unrest:'unrest'})[k]);if(on.length)log('Campaign rules in force: '+on.join(', ')+'.','#cdbb8c');
+  const on=['supply','food','unrest','maga'].filter(k=>G.opt[k]).map(k=>({supply:'supply lines',food:'food',unrest:'unrest',maga:'MAGA Mode'})[k]);if(on.length)log('Campaign rules in force: '+on.join(', ')+'.','#cdbb8c');
   G.sel={kind:'army',id:G.armies[0].id};saveTo('auto');updateCHUD();};
 $('tQuick').onclick=async()=>{audioInit();quickBattle=true;$('title').classList.add('hidden');const ef=pick(['AT','PR','RU','GB','ES']);
   const mkU=(i,c,a)=>[...Array(i)].map(()=>({t:'inf',s:rand(.8,1)})).concat([...Array(c)].map(()=>({t:'cav',s:rand(.8,1)})),[...Array(a)].map(()=>({t:'art',s:1})));
