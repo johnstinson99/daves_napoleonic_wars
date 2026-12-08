@@ -100,6 +100,15 @@ h1,h2,h3{font-family:'Cinzel',Georgia,serif;margin:0}
 .endbox table{margin:10px auto 18px;border-collapse:collapse;font-size:17px}
 .endbox td{padding:4px 14px;border-bottom:1px solid #5a452055}
 .endbox td:first-child{text-align:left;color:#cdbb8c}
+/* ---------- setup / save / mechanics ---------- */
+.opt{display:flex;gap:12px;align-items:flex-start;padding:9px 10px;border:1px solid #5a4520;border-radius:3px;margin:6px 0;cursor:pointer;background:#0004;text-align:left}
+.opt:hover{border-color:#b8913f}.opt .tg{font-family:Cinzel;font-weight:700;font-size:12px;min-width:44px;text-align:center;padding:3px 0;border-radius:2px;background:#3a2a1a;color:#9a8a6a}
+.opt.on .tg{background:linear-gradient(#c79a3c,#7b5717);color:#1c1206}.opt b{font-family:Cinzel;color:#f1d48a;font-size:14px}.opt small{display:block;color:#cdbb8c;font-size:14px;line-height:1.3}
+.drow{display:flex;gap:6px;justify-content:center;margin:4px 0 12px}
+.slot{display:flex;align-items:center;gap:8px;padding:7px 8px;border-bottom:1px solid #5a452055}.slot .si{flex:1;font-size:15px}.slot .si b{font-family:Cinzel;color:#f1d48a;font-size:13px}
+.stepper{display:flex;align-items:center;gap:10px;justify-content:center;margin:8px 0}.stepper .n{font-family:Cinzel;font-size:20px;min-width:70px;text-align:center}
+.meter{height:6px;background:#0009;border:1px solid #5a4520;margin:3px 0 6px}.meter i{display:block;height:100%}
+.stline{font-size:14px;margin-top:4px}.bad{color:#f09070}.good{color:#9fe08a}.warn{color:#f1c36a}
 /* ---------- compact phone layout ---------- */
 .mob,.show-phone{display:none!important}
 body.phone .mob{display:inline-block!important}body.phone .show-phone{display:inline!important}
@@ -150,10 +159,9 @@ body.phone .endbox{padding:16px 18px}body.phone .endbox h1{font-size:38px}body.p
   <h1>EAGLES OF EMPIRE</h1>
   <div class="sub">THE NAPOLEONIC WARS · 1805 – 1815</div>
   <div class="quote">“In war, the moral is to the physical as three is to one.”</div>
-  <div class="row" id="tDiff" style="margin-bottom:14px;align-items:center"><span style="font-family:Cinzel;font-size:13px;letter-spacing:.15em;color:#cdbb8c">DIFFICULTY</span>
-    <button class="btn sm" data-diff="easy">Easy</button><button class="btn sm" data-diff="normal">Normal</button><button class="btn sm" data-diff="hard">Hard</button></div>
   <div class="row">
     <button class="btn gold" id="tStart">Begin Campaign</button>
+    <button class="btn" id="tLoad">Load Game</button>
     <button class="btn" id="tQuick">Quick Battle</button>
     <button class="btn" id="tHelp">How to Play</button>
   </div>
@@ -168,6 +176,7 @@ body.phone .endbox{padding:16px 18px}body.phone .endbox h1{font-size:38px}body.p
     <div class="stat"><span class="hide-phone">Powers subdued</span><span class="show-phone">★</span> <b id="ccaps"></b></div>
     <div id="cfacs" class="hide-phone"></div>
     <div class="grow"></div>
+    <button class="btn sm" id="cSave"><span class="hide-phone">Save / Load</span><span class="show-phone">💾</span></button>
     <button class="btn sm" id="cHelp"><span class="hide-phone">Objectives</span><span class="show-phone">?</span></button>
     <button class="btn sm" id="cSnd">♪ On</button>
     <button class="btn gold" id="cEnd">End<span class="hide-phone"> Turn</span> ▸</button>
@@ -368,6 +377,8 @@ const DIFFS={easy:{name:'Easy',ai:.6,fr:1.4,thr:1.5,minU:10,mor:14,acc:1.25,auto
   hard:{name:'Hard',ai:1.1,fr:1,thr:1.15,minU:7,mor:0,acc:1,auto:1,mil:0,gold:350}};
 let DIFF='normal';try{DIFF=localStorage.getItem('eoe_diff')||'normal';if(!DIFFS[DIFF])DIFF='normal';}catch(e){}
 const D=()=>DIFFS[DIFF];
+let OPT={supply:true,food:true,unrest:true};try{const o=JSON.parse(localStorage.getItem('eoe_opt')||'null');if(o)OPT=Object.assign(OPT,o);}catch(e){}
+const fmax=c=>30+c.val*10;
 
 let G=null,mode='title';
 
@@ -473,10 +484,10 @@ function computeTerritory(){
 }
 
 /* ---------------- game setup ---------------- */
-function newGame(){
-  G={turn:0,cities:{},clist:[],adj:{},edges:[],ecp:{},armies:[],nid:1,fac:{},sel:null,busy:false,over:false,hover:null,cfx:[],terrDirty:true,clouds:[]};
+function newGame(opt){
+  G={opt:Object.assign({},opt||OPT),split:null,turn:0,cities:{},clist:[],adj:{},edges:[],ecp:{},armies:[],nid:1,fac:{},sel:null,busy:false,over:false,hover:null,cfx:[],terrDirty:true,clouds:[]};
   for(const d of CITY_DATA){const [id,name,lon,lat,owner,val,fl='']=d;const [x,y]=P(lon,lat);
-    const c={id,name,lon,lat,x,y,owner,orig:owner,val,cap:fl.includes('c'),port:fl.includes('p'),rec:0,lm:-1};
+    const c={id,name,lon,lat,x,y,owner,orig:owner,val,cap:fl.includes('c'),port:fl.includes('p'),rec:0,lm:-1,food:(30+val*10)*.7,unrest:0,calm:false};
     for(let r=0;r<6&&c.lm<0;r++)for(let dx=-r;dx<=r&&c.lm<0;dx++)for(let dy=-r;dy<=r&&c.lm<0;dy++)c.lm=landAt(x+dx*LCS,y+dy*LCS);
     G.cities[id]=c;G.clist.push(c);G.adj[id]=[];}
   const addE=(a,b,sea)=>{if(!G.cities[a]||!G.cities[b]){console.warn('bad edge',a,b);return;}
@@ -488,12 +499,60 @@ function newGame(){
   for(const [f,c,[i,cv2,a],gen] of ARMY_DATA)makeArmy(f,c,i,cv2,a,gen);
   for(const c of G.clist)if(c.owner==='NE'){const big=c.id==='constantinople';makeArmy('NE',c.id,big?6:rint(2,4),big?2:rint(0,1),big?1:rint(0,1));}
   for(let i=0;i<7;i++)G.clouds.push({x:rand(0,MAPW),y:rand(0,MAPH),r:rand(120,260),v:rand(6,14)});
+  updateSupply();
 }
 function makeArmy(owner,node,ni,nc,na,gen){const units=[];for(let i=0;i<ni;i++)units.push({t:'inf',s:1});for(let i=0;i<nc;i++)units.push({t:'cav',s:1});for(let i=0;i<na;i++)units.push({t:'art',s:1});
   const c=G.cities[node];const a={id:G.nid++,owner,node,units,moved:false,general:gen||null,px:c.x,py:c.y};G.armies.push(a);return a;}
 const armyAt=n=>G.armies.find(a=>a.node===n);
 function armyStr(a){let s=0;for(const u of a.units)s+=UVAL[u.t]*u.s;return s*(a.general?1.3:1);}
-function income(f){let s=0;for(const c of G.clist)if(c.owner===f)s+=c.val;return s*8;}
+function cityInc(c){return c.val*8*(G.opt.unrest?1-c.unrest/200:1);}
+function income(f){let s=0;for(const c of G.clist)if(c.owner===f)s+=cityInc(c);return Math.round(s);}
+/* ---------------- supply lines ---------------- */
+function supplySources(f){const cap=G.cities[FAC[f].cap];if(cap&&cap.owner===f)return[cap.id];const own=G.clist.filter(c=>c.owner===f).sort((a,b)=>b.val-a.val);return own.length?[own[0].id]:[];}
+function friendlyFor(f,o){if(o===f)return true;return f!=='FR'&&f!=='NE'&&o!=='FR'&&o!=='NE'&&G.fac[o].war&&G.fac[f].war;}
+function computeSupply(f){const set=new Set(),q=supplySources(f);q.forEach(x=>set.add(x));
+  while(q.length){const n=q.shift();for(const e of G.adj[n]){if(set.has(e.to))continue;if(e.sea&&f!=='GB')continue;if(!friendlyFor(f,G.cities[e.to].owner))continue;
+    const o=armyAt(e.to);if(o&&hostile(f,o.owner))continue;set.add(e.to);q.push(e.to);}}return set;}
+function updateSupply(){if(!G)return;G.sup={};for(const f of ['FR',...MAJORS])G.sup[f]=computeSupply(f);
+  for(const a of G.armies)a.supplied=a.owner==='NE'||!G.opt.supply||(G.sup[a.owner]?G.sup[a.owner].has(a.node):true);}
+function foodNeed(a){return a.units.reduce((t,u)=>t+(u.t==='cav'?3:2),0);}
+/* ---------------- seasonal upkeep: food, supply, unrest, revolts ---------------- */
+function seasonUpkeep(s){const O=G.opt;updateSupply();let bought=0,starving=[],cut=[];const foraged=new Set();
+  if(O.food)for(const c of G.clist){const fm=fmax(c);c.food=Math.min(fm,c.food+fm*[.25,.35,.45,.06][s]);}
+  for(const a of G.armies){a.moved=false;a.forced=false;a.hungry=false;const c=G.cities[a.node];
+    if(a.owner==='NE'){for(const u of a.units)u.s=Math.min(1,u.s+.15);continue;}
+    if(O.food){const tot=foodNeed(a);let need=tot;const eat=Math.min(need,c.food);c.food-=eat;need-=eat;
+      if(need>0&&a.supplied){const F=G.fac[a.owner];const can=Math.min(need,Math.floor(F.gold/1.5));F.gold-=Math.ceil(can*1.5);need-=can;if(a.owner==='FR')bought+=Math.ceil(can*1.5);}
+      if(need>0){a.hungry=true;const fr=need/tot;for(const u of a.units)u.s-=.2*fr*rand(.7,1.3);if(a.owner==='FR')starving.push(c.name);}
+      if(eat>0&&c.food<fmax(c)*.25&&!foraged.has(c.id)&&O.unrest){foraged.add(c.id);c.unrest=Math.min(100,c.unrest+8);}}
+    if(O.supply&&!a.supplied){for(const u of a.units)u.s-=rand(.05,.1);if(a.owner==='FR')cut.push(c.name);}
+    if(c.owner===a.owner&&a.supplied&&!a.hungry)for(const u of a.units)u.s=Math.min(1,u.s+.15);
+    if(s===3&&a.owner!=='RU'&&c.lon>23){for(const u of a.units)u.s-=rand(.08,.18);if(a.owner==='FR')log(`General Winter ravages the army at ${c.name}.`,'#cfe3ff');}}
+  if(bought)log(`Supply wagons buy food for the armies: −${bought} ⚜`,'#e8d8a0');
+  if(starving.length)log(`<b>Hunger</b> stalks the army at ${starving.join(', ')} — regiments are wasting away.`,'#f0a070');
+  if(cut.length)log(`The army at ${cut.join(', ')} is <b>cut off from supply</b> and losing strength.`,'#f0a070');
+  G.armies.slice().forEach(cleanArmy);
+  if(O.unrest){for(const c of G.clist){if(c.owner==='NE')continue;let d=-6;if(c.orig!==c.owner)d+=c.orig==='NE'?2:5;if(O.food&&c.food<fmax(c)*.25)d+=6;
+      const a=armyAt(c.id);if(a&&a.owner===c.owner)d-=3;if(c.cap&&c.orig===c.owner)d-=3;c.unrest=clamp(c.unrest+d,0,100);}
+    for(const c of G.clist){if(c.owner==='NE')continue;if(c.unrest>=100||(c.unrest>=75&&Math.random()<(c.unrest-70)/80))revolt(c);
+      else if(c.owner==='FR'&&c.unrest>=65)log(`⚠ <b>${c.name}</b> is on the brink of revolt (unrest ${Math.round(c.unrest)}%).`,'#f1c36a');}}
+  for(const c of G.clist){c.rec=0;c.calm=false;}
+  updateSupply();}
+function revolt(c){const prev=c.owner;
+  if(c.cap&&c.orig===prev){const F=G.fac[prev];const loss=Math.min(F.gold,Math.round(F.gold*.35));F.gold-=loss;const g=armyAt(c.id);if(g&&g.owner===prev)for(const u of g.units)u.s-=rand(.05,.15);c.unrest=55;G.cfx.push({k:'battle',x:c.x,y:c.y,life:0,max:2});
+    log(`🔥 Riots rock <b>${c.name}</b>! The treasury is looted (−${loss} ⚜).`,prev==='FR'?'#f08060':'#cfe3ff');if(prev==='FR')PENDING.push([`Riots in ${c.name}!`,`The mob storms the streets of the capital. ${loss} gold is lost and the garrison is shaken. Stop raising levies here and hold festivities to restore order.`]);return;}const nw=(MAJORS.includes(c.orig)&&c.orig!==c.owner)?c.orig:'NE';
+  const reb={id:-2,owner:nw,node:c.id,units:[...Array(2+Math.floor(c.val/2))].map(()=>({t:'inf',s:.8})).concat([{t:'cav',s:.7}]),general:null};
+  const g=armyAt(c.id);G.cfx.push({k:'battle',x:c.x,y:c.y,life:0,max:2});
+  if(g&&g.owner===prev){const won=autoResolve(reb,g);cleanArmy(g);
+    if(!won){c.unrest=45;log(`Rioters rise in <b>${c.name}</b> but the ${FAC[prev].adj} garrison crushes the revolt.`,prev==='FR'?'#f1c36a':'#cfe3ff');return;}
+    if(G.armies.includes(g))retreat(g);}
+  c.owner=nw;c.unrest=20;G.terrDirty=true;reb.units=reb.units.filter(u=>u.s>.12);
+  if(reb.units.length){const ra=makeArmy(nw,c.id,0,0,0);ra.units=reb.units;ra.moved=true;}
+  const who=nw==='NE'?'Rebels declare it a free city':`It returns to ${FAC[nw].name}`;
+  log(`🔥 <b>${c.name}</b> rises in revolt against ${FAC[prev].adj} rule! ${who}.`,prev==='FR'?'#f08060':'#cfe3ff');
+  if(prev==='FR')PENDING.push([`Revolt in ${c.name}!`,`Hunger, conscription and foreign rule have driven the people of ${c.name} to rebellion. ${who}. Keep unrest down by limiting levies, feeding the population and stationing garrisons.`]);
+  if(c.id==='paris'&&nw!=='FR')G.over='defeat';
+  if(nw!=='NE'&&c.cap&&c.orig===nw&&G.fac[nw].peace){G.fac[nw].peace=false;G.fac[nw].war=true;PENDING.push([`${FAC[nw].name} takes up arms again!`,`With ${c.name} free, ${FAC[nw].name} repudiates ${FAC[nw].treaty} and rejoins the Coalition.`]);}}
 function hostile(a,b){if(a===b)return false;if(a==='FR'||b==='FR'){const o=a==='FR'?b:a;return o==='NE'||G.fac[o].war;}if(a==='NE'||b==='NE')return true;return false;}
 function seasonOf(t){return (t+1)%4;}function yearOf(t){return 1805+Math.floor((t+1)/4);}
 function dateStr(t){return SEASONS[seasonOf(t)]+' '+yearOf(t);}
@@ -512,9 +571,11 @@ function clampCam(){CAM.z=clamp(CAM.z,1,4);const s=mapScale(),hw=W/2/s,hh=H/2/s;
 /* ---------------- UI helpers ---------------- */
 function log(msg,col){const el=$('clog');const d=document.createElement('div');d.innerHTML=msg;if(col)d.style.color=col;el.appendChild(d);while(el.children.length>7)el.removeChild(el.firstChild);
   setTimeout(()=>{d.style.opacity='.35';},14000);}
-let modalRes=null;
-function modal(title,html,btns){return new Promise(res=>{$('mT').innerHTML=title;$('mB').innerHTML=html;const bb=$('mBtns');bb.innerHTML='';
-  btns.forEach(b=>{const e=document.createElement('button');e.className='btn '+(b.cls||'');e.textContent=b.label;e.onclick=()=>{sfx('tick');$('modal').classList.add('hidden');res(b.v);};bb.appendChild(e);});
+let modalRes=null,MB_ACT=null;
+function closeModal(v){$('modal').classList.add('hidden');MB_ACT=null;const r=modalRes;modalRes=null;if(r)r(v);}
+$('mB').addEventListener('click',e=>{if(MB_ACT)MB_ACT(e);});
+function modal(title,html,btns,act){return new Promise(res=>{modalRes=res;MB_ACT=act||null;$('mT').innerHTML=title;$('mB').innerHTML=html;const bb=$('mBtns');bb.innerHTML='';
+  btns.forEach(b=>{const e=document.createElement('button');e.className='btn '+(b.cls||'');e.textContent=b.label;e.onclick=()=>{sfx('tick');closeModal(b.v);};bb.appendChild(e);});
   $('modal').classList.remove('hidden');});}
 let banTimer=0;
 function banner(t,s,dur=2.2){$('banT').textContent=t;$('banS').textContent=s||'';const b=$('banner');b.style.opacity=1;clearTimeout(banTimer);banTimer=setTimeout(()=>b.style.opacity=0,dur*1000);}
@@ -525,28 +586,56 @@ const tweens=[];
 function tween(dur,fn){return new Promise(r=>tweens.push({t:0,dur,fn,r}));}
 
 /* ---------------- campaign HUD ---------------- */
-function updateCHUD(){if(!G)return;const F=G.fac.FR;$('cdate').textContent=dateStr(G.turn);$('cgold').textContent=Math.floor(F.gold);$('cinc').textContent='+'+income('FR');
+function updateCHUD(){if(!G)return;updateSupply();const F=G.fac.FR;$('cdate').textContent=dateStr(G.turn);$('cgold').textContent=Math.floor(F.gold);$('cinc').textContent='+'+income('FR');
   $('ccities').textContent=G.clist.filter(c=>c.owner==='FR').length;$('ccaps').textContent=MAJORS.filter(f=>G.fac[f].peace).length+' / 5';
   const fc=$('cfacs');fc.innerHTML='';for(const f of MAJORS){const s=G.fac[f];const d=document.createElement('div');const cls=s.war?'war':s.peace?'peace':'neutral';d.className='fchip '+cls;
     const cvs=document.createElement('canvas');cvs.width=36;cvs.height=24;cvs.getContext('2d').drawImage(FLAGIMG[f],0,0);d.appendChild(cvs);d.appendChild(document.createTextNode(s.war?'War':s.peace?'Peace':'Wary'));d.title=FAC[f].name;fc.appendChild(d);}
   $('cEnd').disabled=G.busy||G.over;showSide();}
 function showSide(){const el=$('cside');const s=G.sel;if(!s||mode!=='campaign'){el.classList.add('hidden');return;}el.classList.remove('hidden');let h='';
-  const recBlock=(c)=>{if(c.owner!=='FR')return'';const a=armyAt(c.id);if(a&&a.owner!=='FR')return'';const n=a?a.units.length:0;
-    let r=`<div class="muted" style="margin-top:12px">Raise troops in ${c.name} — ${3-c.rec} levies left this season</div><div class="rec">`;
+  const recBlock=(c)=>{if(c.owner!=='FR')return'';const un=G.opt.unrest?' · each levy adds 10 unrest':'';const a=armyAt(c.id);if(a&&a.owner!=='FR')return'';const n=a?a.units.length:0;
+    let r=`<div class="muted" style="margin-top:12px">Raise troops in ${c.name} — ${3-c.rec} levies left this season${un}</div><div class="rec">`;
     for(const t of ['inf','cav','art'])r+=`<button class="btn" data-rec="${t}" data-c="${c.id}" ${(G.fac.FR.gold<COST[t]||c.rec>=3||n>=MAXU||G.busy)?'disabled':''}><span style="display:flex;align-items:center;gap:8px">${natoSVG(t,FAC.FR.col)} ${UNAME[t]}</span><span>${COST[t]} ⚜</span></button>`;
     return r+'</div>';};
   if(s.kind==='army'){const a=G.armies.find(x=>x.id===s.id);if(!a){G.sel=null;el.classList.add('hidden');return;}const c=G.cities[a.node];const F=FAC[a.owner];
     const nm=a.general?'La Grande Armée':(F.adj+' Army'+(a.owner==='NE'?' (Garrison)':''));
     h+=`<h3>${nm}</h3><div class="muted">${a.general?'Commanded by <b style="color:#f1d48a">Emperor Napoleon</b> (+30% strength, steadier morale, may march twice if the first march is not an attack)<br>':''}At ${c.name} · ${a.units.length} regiments · strength ${armyStr(a).toFixed(1)}</div><div class="units">`;
     for(const u of a.units)h+=`<div class="uchip" title="${UNAME[u.t]} ${Math.round(u.s*100)}%">${natoSVG(u.t,F.col)}<div class="sb"><i style="width:${u.s*100}%"></i></div></div>`;
-    h+='</div>';if(a.owner==='FR'){h+=`<div class="muted">${a.moved?'This army has already marched this season.':'Ready to march — click a highlighted city to move or attack.'}</div>`;h+=recBlock(c);}
+    h+='</div>';
+    if(a.owner!=='NE'){if(G.opt.supply)h+=`<div class="stline ${a.supplied?'good':'bad'}">${a.supplied?'✓ In supply — linked to '+G.cities[supplySources(a.owner)[0]||FAC[a.owner].cap].name:'✕ Cut off from supply — loses strength each season'}</div>`;
+      if(G.opt.food){const nd=foodNeed(a);const short=Math.max(0,nd-c.food);h+=`<div class="stline ${a.hungry?'bad':short>0?'warn':''}">🍞 Eats ${nd} food/season · ${c.name} holds ${Math.round(c.food)}${short>0?(a.supplied?` · shortfall bought for ~${Math.ceil(short*1.5)} ⚜`:' · <b>will go hungry</b>'):''}</div>`;}}
+    if(a.owner==='FR'){
+      if(G.split&&G.split.pid===a.id){h+=`<div class="stline warn" style="margin-top:8px">Detachment of ${G.split.det.units.length} regiments ready — click a highlighted city to send it.</div><button class="btn sm" data-splitcancel="1" style="margin-top:6px">Cancel split</button>`;}
+      else{h+=`<div class="muted" style="margin-top:6px">${a.moved?'This army has already marched this season.':'Ready to march — click a highlighted city to move or attack.'}</div>`;
+        if(!a.moved&&a.units.length>1)h+=`<button class="btn sm" data-split="${a.id}" style="margin-top:8px">✂ Split army</button>`;}
+      h+=recBlock(c);}
   } else {const c=G.cities[s.id];const F=FAC[c.owner];const a=armyAt(c.id);
-    h+=`<h3>${c.name}</h3><div class="muted">${F.name}${c.cap?' · <b>Capital</b>':''} · Income ${c.val*8} ⚜/season${c.orig!==c.owner?` · originally ${FAC[c.orig].adj}`:''}</div>`;
-    h+=`<div class="muted" style="margin-top:6px">${a?`Garrison: ${FAC[a.owner].adj} army of ${a.units.length} regiments`:'No army present'}</div>`;h+=recBlock(c);}
+    h+=`<h3>${c.name}</h3><div class="muted">${F.name}${c.cap?' · <b>Capital</b>':''} · Income ${Math.round(cityInc(c))} ⚜/season${c.orig!==c.owner?` · originally ${FAC[c.orig].adj}`:''}</div>`;
+    h+=`<div class="muted" style="margin-top:6px">${a?`Garrison: ${FAC[a.owner].adj} army of ${a.units.length} regiments`:'No army present'}</div>`;h+=cityMeters(c);
+    if(c.owner==='FR'&&G.opt.unrest&&c.unrest>0)h+=`<button class="btn sm" data-calm="${c.id}" style="margin-top:8px" ${c.calm||G.fac.FR.gold<60||G.busy?'disabled':''}>🎉 Hold festivities: −25 unrest (60 ⚜)</button>`;
+    h+=recBlock(c);}
   el.innerHTML=h;}
-$('cside').addEventListener('click',e=>{const b=e.target.closest('[data-rec]');if(!b||b.disabled)return;recruit(b.dataset.c,b.dataset.rec);});
+function cityMeters(c){let h='';
+  if(G.opt.food){const p=c.food/fmax(c);h+=`<div class="stline">🌾 Food stores ${Math.round(c.food)} / ${fmax(c)}</div><div class="meter"><i style="width:${p*100}%;background:${p<.25?'#e06040':'#c9a84a'}"></i></div>`;}
+  if(G.opt.unrest&&c.owner!=='NE'){const u=c.unrest;h+=`<div class="stline ${u>=65?'bad':u>=40?'warn':''}">🔥 Unrest ${Math.round(u)}%${u>=75?' — <b>revolt imminent!</b>':u>=40?' — restless':''}</div><div class="meter"><i style="width:${u}%;background:${u>=65?'#e05030':u>=40?'#e0a040':'#8fbf6a'}"></i></div>`;}
+  if(G.opt.supply&&c.owner==='FR')h+=`<div class="stline ${G.sup.FR.has(c.id)?'good':'bad'}">${G.sup.FR.has(c.id)?'✓ Connected to the supply network':'✕ Isolated from the supply network'}</div>`;
+  return h;}
+$('cside').addEventListener('click',e=>{let b=e.target.closest('[data-rec]');if(b&&!b.disabled){recruit(b.dataset.c,b.dataset.rec);return;}
+  b=e.target.closest('[data-calm]');if(b&&!b.disabled){const c=G.cities[b.dataset.calm];if(G.fac.FR.gold>=60&&!c.calm){G.fac.FR.gold-=60;c.calm=true;c.unrest=Math.max(0,c.unrest-25);sfx('tick');log(`Festivities in ${c.name} soothe the populace.`,'#a8e08a');updateCHUD();}return;}
+  b=e.target.closest('[data-split]');if(b){splitDialog(G.armies.find(a=>a.id===+b.dataset.split));return;}
+  b=e.target.closest('[data-splitcancel]');if(b){G.split=null;updateCHUD();}});
+async function splitDialog(a){if(!a||a.moved||G.busy)return;const have={inf:0,cav:0,art:0};for(const u of a.units)have[u.t]++;const pickN={inf:Math.floor(have.inf/2),cav:Math.floor(have.cav/2),art:Math.floor(have.art/2)};
+  const body=()=>`<p>Choose the regiments to detach from the army at <b>${G.cities[a.node].name}</b>. The detachment must march to a neighbouring city at once${a.general?' (Napoleon stays with the main army)':''}.</p>`+
+    ['inf','cav','art'].map(t=>`<div class="stepper">${natoSVG(t,FAC.FR.col)}<span style="min-width:110px">${UNAME[t]}</span><button class="btn sm" data-st="${t}" data-d="-1">−</button><span class="n">${pickN[t]} / ${have[t]}</span><button class="btn sm" data-st="${t}" data-d="1">+</button></div>`).join('')+
+    `<p style="text-align:center">Detachment: <b>${pickN.inf+pickN.cav+pickN.art}</b> · Remaining: <b>${a.units.length-pickN.inf-pickN.cav-pickN.art}</b></p>`;
+  const act=e=>{const b=e.target.closest('[data-st]');if(!b)return;const t=b.dataset.st;pickN[t]=clamp(pickN[t]+ +b.dataset.d,0,have[t]);sfx('tick');$('mB').innerHTML=body();};
+  const ok=await modal('Split Army',body(),[{label:'Form Detachment',v:true,cls:'gold'},{label:'Cancel',v:false}],act);
+  const n=pickN.inf+pickN.cav+pickN.art;if(!ok||n<1)return;if(n>=a.units.length){await modal('Split Army','<p>At least one regiment must remain with the main army.</p>',[{label:'OK',v:1}]);return;}
+  const units=[];for(const t of ['inf','cav','art']){const pool=a.units.filter(u=>u.t===t).sort((x,y)=>x.s-y.s);units.push(...pool.slice(pool.length-pickN[t]));}
+  G.split={pid:a.id,det:{id:0,owner:'FR',node:a.node,units,moved:false,general:null,px:a.px,py:a.py,supplied:a.supplied}};
+  if(!moveOptions(G.split.det).length){G.split=null;await modal('Split Army','<p>There is nowhere for a detachment to go from here.</p>',[{label:'OK',v:1}]);}
+  updateCHUD();}
 function recruit(cid,t){const c=G.cities[cid],F=G.fac.FR;if(c.owner!=='FR'||F.gold<COST[t]||c.rec>=3||G.busy)return;let a=armyAt(cid);if(a&&a.owner!=='FR')return;
-  if(a&&a.units.length>=MAXU)return;if(!a){a=makeArmy('FR',cid,0,0,0);}a.units.push({t,s:1});F.gold-=COST[t];c.rec++;sfx('march');
+  if(a&&a.units.length>=MAXU)return;if(!a){a=makeArmy('FR',cid,0,0,0);}a.units.push({t,s:1});F.gold-=COST[t];c.rec++;if(G.opt.unrest)c.unrest=Math.min(100,c.unrest+10);sfx('march');
   G.cfx.push({k:'ring',x:c.x,y:c.y,life:0,max:.8,col:'255,220,120'});G.sel={kind:'army',id:a.id};updateCHUD();}
 
 /* ---------------- movement options ---------------- */
@@ -590,14 +679,17 @@ async function resolveBattle(att,def,city){
     const html=`<div class="vs"><div><canvas id="mfl" width="36" height="24" style="width:54px;height:36px"></canvas><div class="big">${pa.units.length}</div><div>${pa.general?'La Grande Armée':'French Army'}</div></div><div class="x">VS</div><div><canvas id="mfr" width="36" height="24" style="width:54px;height:36px"></canvas><div class="big">${ea.units.length}</div><div>${FAC[ea.owner].adj} ${ea.owner==='NE'?'Garrison':'Army'}</div></div></div>
       <p style="text-align:center">${pa===att?'Your army assaults':'Enemy forces attack'} <b>${city.name}</b> in ${SEASONS[seasonOf(G.turn)].toLowerCase()}. Odds: <b style="color:${oc}">${ot}</b></p>`;
     setTimeout(()=>{const l=$('mfl'),r=$('mfr');if(l)l.getContext('2d').drawImage(FLAGIMG.FR,0,0);if(r)r.getContext('2d').drawImage(FLAGIMG[ea.owner],0,0);},0);
-    const ch=await modal(`Battle of ${city.name}`,html,[{label:'⚔ Take Command',v:'fight',cls:'gold'},{label:'Auto-resolve',v:'auto'}]);
-    if(ch==='fight'){const r=await startBattle({pFac:'FR',eFac:ea.owner,pUnits:pa.units,eUnits:ea.units,pGen:!!pa.general,title:'Battle of '+city.name,season:seasonOf(G.turn),playerAttacks:pa===att,cityName:city.name});
+    const cond=x=>(x.supplied===false?-12:0)+(x.hungry?-10:0);
+    const cw=[pa.supplied===false?'your army is <b>cut off from supply</b>':'',pa.hungry?'your troops are <b>hungry</b>':'',ea.supplied===false?'the enemy is <b>out of supply</b>':'',ea.hungry?'the enemy is <b>hungry</b>':''].filter(Boolean);
+    const ch=await modal(`Battle of ${city.name}`,html+(cw.length?`<p style="text-align:center;font-size:15px">Morale: ${cw.join(' · ')}</p>`:''),[{label:'⚔ Take Command',v:'fight',cls:'gold'},{label:'Auto-resolve',v:'auto'}]);
+    if(ch==='fight'){const r=await startBattle({pFac:'FR',eFac:ea.owner,pUnits:pa.units,eUnits:ea.units,pGen:!!pa.general,title:'Battle of '+city.name,season:seasonOf(G.turn),playerAttacks:pa===att,cityName:city.name,pMor:cond(pa),eMor:cond(ea)});
       attWon=pa===att?r.won:!r.won;}
     else attWon=autoResolve(att,def);
     const pw=pa===att?attWon:!attWon;log(pw?`<b>Victory</b> at ${city.name}!`:`<b>Defeat</b> at ${city.name}.`,pw?'#a8e08a':'#f09070');
   } else attWon=autoResolve(att,def);
   cleanArmy(att);cleanArmy(def);updateCHUD();return attWon;}
-function autoResolve(att,def){const fb=a=>a.owner==='FR'?D().auto:1;const sa=armyStr(att)*fb(att)*rand(.8,1.2),sd=armyStr(def)*fb(def)*rand(.8,1.2)*1.15;const w=sa>sd;const ratio=w?sd/sa:sa/sd;
+function condMod(a){return(a.supplied===false?.8:1)*(a.hungry?.85:1);}
+function autoResolve(att,def){const fb=a=>(a.owner==='FR'?D().auto:1)*condMod(a);const sa=armyStr(att)*fb(att)*rand(.8,1.2),sd=armyStr(def)*fb(def)*rand(.8,1.2)*1.15;const w=sa>sd;const ratio=w?sd/sa:sa/sd;
   const wl=.06+.28*ratio,ll=.32+.25*(1-ratio)*.5;const winner=w?att:def,loser=w?def:att;
   for(const u of winner.units)u.s=Math.max(0,u.s-wl*rand(.5,1.5));for(const u of loser.units)u.s=Math.max(0,u.s-ll*rand(.6,1.4));return w;}
 function retreat(a){
@@ -609,7 +701,7 @@ function retreat(a){
 const PENDING=[];
 function capture(cid,by){const c=G.cities[cid],prev=c.owner;let nw=by;
   if(by!=='FR'&&by!=='NE'&&prev==='FR'&&c.orig!==by&&MAJORS.includes(c.orig))nw=c.orig;
-  if(prev===nw)return;c.owner=nw;G.terrDirty=true;G.cfx.push({k:'ring',x:c.x,y:c.y,life:0,max:1.4,col:hexRgb(FAC[nw].col).join(',')});
+  if(prev===nw)return;c.owner=nw;G.terrDirty=true;if(G.opt.unrest)c.unrest=Math.max(c.unrest,c.orig===nw?10:30);G.cfx.push({k:'ring',x:c.x,y:c.y,life:0,max:1.4,col:hexRgb(FAC[nw].col).join(',')});
   log(`${FAC[by].adj} forces take <b>${c.name}</b>${nw!==by?` and return it to ${FAC[nw].name}`:''}.`,by==='FR'?'#a8c8ff':'#f0b0a0');
   if(nw==='FR'&&MAJORS.includes(prev)&&G.fac[prev].war){const home=G.clist.filter(x=>x.orig===prev),held=home.filter(x=>x.owner===prev).length;
     if(c.cap)capitulate(prev,'cap');else if(held<=home.length*.4)capitulate(prev,'lands');}
@@ -621,6 +713,9 @@ function checkVictory(){if(G.over)return;const cont=['AT','PR','RU','ES'];
   if(!G.fac.GB.peace&&cont.every(f=>!G.fac[f].war)&&cont.filter(f=>G.fac[f].peace).length>=3){G.fac.GB.war=false;G.fac.GB.peace=true;
     PENDING.push(['Britain stands alone','With every continental ally beaten, Britain can no longer finance the war. London signs the Peace of Amiens and recognises the Empire.']);G.over='victory';}}
 function capitulate(f,why){G.fac[f].war=false;G.fac[f].peace=true;
+  let ret=0;for(const c of G.clist)if(c.owner===f&&c.orig==='FR'){c.owner='FR';ret++;G.terrDirty=true;}
+  for(const a of G.armies.slice())if(a.owner===f&&G.cities[a.node].owner!==f)removeArmy(a);
+  if(ret)log(`By the treaty, ${ret} French cit${ret>1?'ies are':'y is'} returned to France.`,'#a8c8ff');
   PENDING.push([`${FAC[f].name} sues for peace`,(why==='cap'?`With ${G.cities[FAC[f].cap].name} in French hands`:`Having lost most of its lands`)+`, ${FAC[f].name} signs ${FAC[f].treaty}. Its armies stand down — but should its capital ever be retaken from France, the war will resume.`]);}
 async function flushPending(){while(PENDING.length){const [t,b]=PENDING.shift();await modal(t,`<p>${b}</p>`,[{label:'Continue',v:1,cls:'gold'}]);}
   if(G.over==='victory'){fanfare(true);await modal('⚜ The Empire Triumphant ⚜',`<p>The Coalition is broken: every great power has made peace with the Emperor and Europe bows to France. <b>Total victory</b> in ${dateStr(G.turn)} on ${D().name} difficulty.</p>`,[{label:'Return to Title',v:1,cls:'gold'}]);toTitle();return true;}
@@ -628,12 +723,21 @@ async function flushPending(){while(PENDING.length){const [t,b]=PENDING.shift();
   return false;}
 
 /* ---------------- player campaign input ---------------- */
+async function confirmDeclare(tgt){const opt=null;const f=armyAt(tgt)?armyAt(tgt).owner:G.cities[tgt].owner;
+  const ok=await modal(`Declare war on ${FAC[f].name}?`,`<p>${FAC[f].name} is currently not at war with France. Attacking ${G.cities[tgt].name} will bring them into the Coalition against you.</p>`,[{label:'Declare War',v:true,cls:'red'},{label:'Cancel',v:false}]);
+  if(!ok)return false;G.fac[f].war=true;G.fac[f].peace=false;log(`France declares war on <b>${FAC[f].name}</b>!`,'#f0b0a0');return true;}
 async function playerClick(sx,sy){if(G.busy||G.over)return;
   const a=hitArmy(sx,sy),c=hitCity(sx,sy);const selA=G.sel&&G.sel.kind==='army'?G.armies.find(x=>x.id===G.sel.id):null;
+  if(G.split){const sp=G.split,par=G.armies.find(x=>x.id===sp.pid);const tgt=c?c.id:a?a.node:null;const opt=tgt&&par&&moveOptions(sp.det).find(o=>o.to===tgt);
+    if(opt){if(opt.k==='declare'&&!await confirmDeclare(tgt))return;const det=sp.det;G.split=null;
+      par.units=par.units.filter(u=>!det.units.includes(u));det.id=G.nid++;G.armies.push(det);
+      G.busy=true;updateCHUD();await moveArmy(det,tgt);G.busy=false;
+      if(G.armies.includes(det)&&det.node===par.node&&G.armies.includes(par)){par.units.push(...det.units);removeArmy(det);G.sel={kind:'army',id:par.id};}
+      else if(G.armies.includes(det))G.sel={kind:'army',id:det.id};
+      updateSupply();if(await flushPending())return;updateCHUD();return;}
+    G.split=null;}
   if(selA&&selA.owner==='FR'&&!selA.moved){const tgt=c?c.id:a?a.node:null;const opt=tgt&&moveOptions(selA).find(o=>o.to===tgt);
-    if(opt){if(opt.k==='declare'){const f=armyAt(tgt)?armyAt(tgt).owner:G.cities[tgt].owner;
-        const ok=await modal(`Declare war on ${FAC[f].name}?`,`<p>${FAC[f].name} is currently not at war with France. Attacking ${G.cities[tgt].name} will bring them into the Coalition against you.</p>`,[{label:'Declare War',v:true,cls:'red'},{label:'Cancel',v:false}]);
-        if(!ok)return;G.fac[f].war=true;G.fac[f].peace=false;log(`France declares war on <b>${FAC[f].name}</b>!`,'#f0b0a0');}
+    if(opt){if(opt.k==='declare'&&!await confirmDeclare(tgt))return;
       G.busy=true;updateCHUD();await moveArmy(selA,tgt);G.busy=false;if(opt.k==='move'&&selA.general&&!selA.forced&&G.armies.includes(selA)&&selA.node===tgt){selA.forced=true;selA.moved=false;log('Napoleon drives the Grande Armée on — it may march once more this season.','#f1d48a');}if(await flushPending())return;updateCHUD();return;}}
   if(a){G.sel={kind:'army',id:a.id};sfx('tick');}else if(c){G.sel={kind:'city',id:c.id};sfx('tick');}else G.sel=null;updateCHUD();}
 function hitArmy(sx,sy){let best=null,bd=PHONE?32:22;for(const a of G.armies){const [x,y]=ws(a.px,a.py);const d=hyp(sx-x,sy-(y-16));if(d<bd){bd=d;best=a;}}return best;}
@@ -648,8 +752,8 @@ function bfsStep(from,isGoal,owner){const prev={[from]:null},q=[from];let found=
   if(!found)return null;let s=found;while(prev[s]!==from)s=prev[s];return s;}
 function aiRecruit(f){const F=G.fac[f];const cap=FAC[f].cap;
   const cs=G.clist.filter(c=>c.owner===f&&c.val>=3).map(c=>{let th=0;for(const e of G.adj[c.id]){const o=armyAt(e.to);if(o&&o.owner==='FR')th+=armyStr(o);if(G.cities[e.to].owner==='FR')th+=2;}return{c,th:th+(c.id===cap?6:0)+Math.random()*2};}).sort((a,b)=>b.th-a.th);
-  for(const {c} of cs){let a=armyAt(c.id);if(a&&a.owner!==f)continue;let n=0;
-    while(n<2&&(!a||a.units.length<MAXU)){const r=Math.random(),t=r<.6?'inf':r<.8?'cav':'art';if(F.gold<COST[t])break;if(!a){a=makeArmy(f,c.id,0,0,0);a.moved=true;}a.units.push({t,s:1});F.gold-=COST[t];n++;}}}
+  for(const {c} of cs){let a=armyAt(c.id);if(a&&a.owner!==f)continue;if(G.opt.unrest&&c.unrest>=60)continue;let n=0;
+    while(n<2&&(!a||a.units.length<MAXU)){const r=Math.random(),t=r<.6?'inf':r<.8?'cav':'art';if(F.gold<COST[t])break;if(!a){a=makeArmy(f,c.id,0,0,0);a.moved=true;}a.units.push({t,s:1});F.gold-=COST[t];n++;if(G.opt.unrest)c.unrest=Math.min(100,c.unrest+6);}}}
 function aiDecide(a){if(a.moved)return null;const f=a.owner,cap=FAC[f].cap,str=armyStr(a);
   const capThreat=G.adj[cap].some(e=>{const o=armyAt(e.to);return o&&o.owner==='FR';});
   const guard=a.node===cap&&(capThreat||a.units.length<10);
@@ -667,7 +771,7 @@ function aiDecide(a){if(a.moved)return null;const f=a.owner,cap=FAC[f].cap,str=a
   if(o.owner===f)return o.units.length+a.units.length<=MAXU&&step!==cap?step:null;
   if(o.owner==='FR')return str>armyStr(o)*1.15*D().thr?step:null;
   if(o.owner==='NE')return str>armyStr(o)*1.5?step:null;return null;}
-async function endTurn(){if(G.busy||G.over)return;G.busy=true;G.sel=null;updateCHUD();
+async function endTurn(){if(G.busy||G.over)return;G.busy=true;G.sel=null;G.split=null;updateCHUD();
   for(const f of ['AT','PR','RU','ES','GB']){const F=G.fac[f];if(F.peace)continue;
     if(!F.war){if(Math.random()<.3)aiRecruit(f);continue;}
     banner(`${FAC[f].name}`,'The Coalition marches…',1.2);aiRecruit(f);
@@ -678,15 +782,13 @@ async function endTurn(){if(G.busy||G.over)return;G.busy=true;G.sel=null;updateC
   // new season
   G.turn++;const s=seasonOf(G.turn);
   for(const f in G.fac)if(f!=='NE')G.fac[f].gold+=income(f)*(f==='FR'?D().fr:D().ai);
-  for(const a of G.armies){a.moved=false;a.forced=false;const c=G.cities[a.node];
-    if(c.owner===a.owner)for(const u of a.units)u.s=Math.min(1,u.s+.15);
-    if(s===3&&a.owner!=='RU'&&c.lon>23){for(const u of a.units)u.s-=rand(.08,.18);if(a.owner==='FR')log(`General Winter ravages the army at ${c.name}.`,'#cfe3ff');}}
-  G.armies.slice().forEach(cleanArmy);for(const c of G.clist)c.rec=0;
+  seasonUpkeep(s);
   if(G.turn===4&&!G.fac.PR.war&&!G.fac.PR.peace){G.fac.PR.war=true;PENDING.push(['Prussia Declares War!','Alarmed by French power in Germany, King Frederick William III joins the Coalition. The famed Prussian army of Frederick the Great marches.']);}
   if(G.turn===11&&!G.fac.ES.war&&!G.fac.ES.peace){G.fac.ES.war=true;PENDING.push(['The Spanish Ulcer','Spain and Portugal rise against French domination. British gold and guerrilla bands flood the Peninsula.']);}
   if(G.turn>42){G.busy=false;const n=MAJORS.filter(f=>G.fac[f].peace).length;const nc=G.clist.filter(c=>c.owner==='FR').length;
     fanfare(n>=3);await modal('The Wars End — 1815',`<p>Ten years of war have exhausted Europe. France holds <b>${nc}</b> cities and has forced <b>${n}</b> of 5 great powers to make peace.</p><p><b>${n>=4?'Decisive victory: the Empire dominates the continent.':n>=2?'Marginal victory: a negotiated peace preserves the Empire.':n>=1?'Stalemate: the Congress of Vienna redraws the map without you.':'Defeat: the Hundred Days end in exile.'}</b></p>`,[{label:'Return to Title',v:1,cls:'gold'}]);toTitle();return;}
-  G.busy=false;banner(dateStr(G.turn),s===3?'Winter closes the roads of the east':s===0?'The campaigning season begins':'',2);
+  if(!G.over)saveTo('auto');
+  G.busy=false;if(await flushPending())return;banner(dateStr(G.turn),s===3?'Winter closes the roads of the east':s===0?'The campaigning season begins':'',2);
   if(G.terrDirty)computeTerritory();updateCHUD();await flushPending();updateCHUD();}
 
 /* =====================================================================
@@ -785,7 +887,7 @@ function genTerrain(playerAtt){
 /* ---------- units ---------- */
 function figCount(u){const T=UT[u.type];return Math.max(1,Math.min(u.type==='art'?4:u.type==='cav'?24:40,Math.ceil(u.men/T.mpf)));}
 function mkUnit(ref,side,fac,x,y){const T=UT[ref.t];const men=Math.max(15,Math.round(T.max*ref.s));
-  const u={id:B.nid++,ref,side,fac,type:ref.t,x,y,a:side===0?-Math.PI/2:Math.PI/2,men,max:T.max,morale:side===0?Math.min(100,(B.pGen?100:88)+D().mor):(fac==='NE'?72:86),
+  const u={id:B.nid++,ref,side,fac,type:ref.t,x,y,a:side===0?-Math.PI/2:Math.PI/2,men,max:T.max,morale:(side===0?Math.min(100,(B.pGen?100:88)+D().mor):(fac==='NE'?72:86))+((side===0?B.o.pMor:B.o.eMor)||0),
     reloadT:rand(0,2.5),order:null,state:'ok',form:'line',figs:[],moving:false,inMelee:false,foes:null,sinceHit:99,recoil:0,hit:0,charging:false,chargeCd:0,think:rand(0,.5),faceA:null,
     squareT:0,gone:false,fled:false,ext:{x0:-10,x1:4,y0:-40,y1:40},aim:null};
   for(let i=0;i<figCount(u);i++)u.figs.push({x:0,y:0,d:0,ph:rand(0,6.28),jx:rand(-.6,.6),jy:rand(-.6,.6),rx:rand(-30,30),ry:rand(-24,24),c:rint(0,4)});
@@ -1104,7 +1206,7 @@ function drawCampaign(){const g=ctx;g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle=
   g.strokeStyle='rgba(230,248,250,.6)';g.lineWidth=.8;for(const p of GLINTS){const a=Math.pow(Math.max(0,Math.sin(t*1.2+p.ph)),3);if(a<.05)continue;g.globalAlpha=a*.7;g.beginPath();g.arc(p.x,p.y,4*p.s,Math.PI*1.15,Math.PI*1.85);g.stroke();g.beginPath();g.arc(p.x+7*p.s,p.y,4*p.s,Math.PI*1.15,Math.PI*1.85);g.stroke();}
   g.globalAlpha=1;
   // roads
-  const selA=G.sel&&G.sel.kind==='army'?G.armies.find(a=>a.id===G.sel.id):null;const opts=selA&&mode==='campaign'?moveOptions(selA):[];
+  const selA=G.sel&&G.sel.kind==='army'?G.armies.find(a=>a.id===G.sel.id):null;const opts=mode!=='campaign'?[]:G.split?moveOptions(G.split.det):selA?moveOptions(selA):[];
   for(const e of G.edges){const A=G.cities[e.a],Bc=G.cities[e.b];const hl=selA&&opts.some(o=>(e.a===selA.node&&o.to===e.b)||(e.b===selA.node&&o.to===e.a));
     g.lineCap='round';if(e.sea){g.setLineDash([2/s*1.6,6/s*1.6]);g.strokeStyle=hl?'rgba(255,230,140,.95)':'rgba(220,245,250,.55)';g.lineWidth=(hl?2.6:1.5)/s*1.3;}
     else{g.setLineDash([7/s*1.3,4/s*1.3]);g.strokeStyle=hl?'rgba(255,215,90,.95)':'rgba(92,64,30,.6)';g.lineWidth=(hl?3:1.8)/s*1.3;}
@@ -1129,6 +1231,8 @@ function drawCampaign(){const g=ctx;g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle=
     g.save();g.translate(x,y);g.scale(sz,sz);
     if(c.cap){g.fillStyle='rgba(0,0,0,.4)';star(g,1.5,2,11,5);g.fillStyle=F.col;star(g,0,0,11,5);g.strokeStyle='#1a1208';g.lineWidth=1.5;g.stroke();g.fillStyle='#f6e7b8';g.beginPath();g.arc(0,0,3.2,0,7);g.fill();}
     else{g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.arc(1.5,2,6.5,0,7);g.fill();g.fillStyle=F.col;g.beginPath();g.arc(0,0,6.5,0,7);g.fill();g.strokeStyle='#1a1208';g.lineWidth=1.5;g.stroke();g.fillStyle='rgba(255,245,215,.85)';g.beginPath();g.arc(0,0,2.2,0,7);g.fill();}
+    if(G.opt.unrest&&c.unrest>=55&&c.owner!=='NE'){g.globalAlpha=.6+.4*Math.sin(t*4+c.x);g.font='12px serif';g.textAlign='center';g.fillText('🔥',10,-7);g.globalAlpha=1;}
+    if(G.opt.food&&c.food<fmax(c)*.25){g.font='10px serif';g.textAlign='center';g.globalAlpha=.85;g.fillText('🥀',-10,-7);g.globalAlpha=1;}
     if(hov||(G.sel&&G.sel.kind==='city'&&G.sel.id===c.id)){g.strokeStyle='#ffe08a';g.lineWidth=2;g.beginPath();g.arc(0,0,13,0,7);g.stroke();}
     g.restore();
     if(CAM.z>1.15||c.cap){g.font=`${c.cap?700:600} ${c.cap?13:11.5}px Cinzel, Georgia, serif`;g.textAlign='center';g.lineWidth=3.2;g.strokeStyle='rgba(245,235,205,.9)';g.lineJoin='round';g.strokeText(c.name,x,y+18*sz+4);g.fillStyle='#2a1c0c';g.fillText(c.name,x,y+18*sz+4);}}
@@ -1149,13 +1253,16 @@ function drawToken(g,a,x,y,sz,t){const F=FAC[a.owner];const sel=G.sel&&G.sel.kin
   g.fillStyle='rgba(22,15,8,.92)';rrect(g,-14,-4,28,14,3);g.fill();g.strokeStyle=F.col;g.lineWidth=1.6;g.stroke();
   g.fillStyle='#f6e6b4';g.font='700 11px Cinzel, Georgia, serif';g.textAlign='center';g.fillText(a.units.length,0,7);
   const avg=a.units.reduce((s,u)=>s+u.s,0)/Math.max(1,a.units.length);g.fillStyle='#000a';g.fillRect(-13,11,26,2.5);g.fillStyle=avg>.7?'#7fc25a':avg>.4?'#e8c050':'#e06040';g.fillRect(-13,11,26*avg,2.5);
+  if(a.owner!=='NE'&&G.opt.supply&&a.supplied===false){g.fillStyle='#8a1a10';g.beginPath();g.arc(-19,4,6.5,0,7);g.fill();g.strokeStyle='#ffb0a0';g.lineWidth=1.2;g.stroke();g.fillStyle='#fff';g.font='900 10px Georgia';g.textAlign='center';g.fillText('!',-19,8);}
+  if(a.hungry){g.font='11px serif';g.textAlign='center';g.fillText('🍞',19,8);}
   if(a.general){g.fillStyle='#1a1208';g.beginPath();g.arc(15,-14,8,0,7);g.fill();g.strokeStyle='#f0c850';g.lineWidth=1.5;g.stroke();g.fillStyle='#f0c850';g.font='900 10px Cinzel';g.fillText('N',15,-10.5);}
   g.restore();}
 function rrect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
 function campaignHover(sx,sy){if(mode!=='campaign'||ptr.type!=='mouse'){$('tip').classList.add('hidden');return;}const a=hitArmy(sx,sy),c=a?null:hitCity(sx,sy);G.hover=c||null;const tip=$('tip');let h='';
-  if(a){const F=FAC[a.owner];h=`<b>${a.general?'La Grande Armée':F.adj+(a.owner==='NE'?' Garrison':' Army')}</b><br>${a.units.filter(u=>u.t==='inf').length} infantry · ${a.units.filter(u=>u.t==='cav').length} cavalry · ${a.units.filter(u=>u.t==='art').length} guns<br>Strength ${armyStr(a).toFixed(1)}`;}
-  else if(c){const o=armyAt(c.id);h=`<b>${c.name}</b>${c.cap?' ★':''}<br>${FAC[c.owner].name} · ${c.val*8} ⚜${o?`<br>Garrison: ${o.units.length} regiments`:''}`;}
-  const selA=G.sel&&G.sel.kind==='army'?G.armies.find(x=>x.id===G.sel.id):null;const tgt=c?c.id:a?a.node:null;
+  if(a){const F=FAC[a.owner];h=`<b>${a.general?'La Grande Armée':F.adj+(a.owner==='NE'?' Garrison':' Army')}</b><br>${a.units.filter(u=>u.t==='inf').length} infantry · ${a.units.filter(u=>u.t==='cav').length} cavalry · ${a.units.filter(u=>u.t==='art').length} guns<br>Strength ${armyStr(a).toFixed(1)}${a.supplied===false&&G.opt.supply?'<br><span class="bad">✕ Out of supply</span>':''}${a.hungry?'<br><span class="bad">🍞 Hungry</span>':''}`;}
+  else if(c){const o=armyAt(c.id);h=`<b>${c.name}</b>${c.cap?' ★':''}<br>${FAC[c.owner].name} · ${Math.round(cityInc(c))} ⚜${o?`<br>Garrison: ${o.units.length} regiments`:''}`;
+    if(G.opt.food)h+=`<br>🌾 Food ${Math.round(c.food)}/${fmax(c)}`;if(G.opt.unrest&&c.owner!=='NE')h+=`${G.opt.food?' · ':'<br>'}🔥 Unrest ${Math.round(c.unrest)}%`;}
+  const selA=G.split?G.split.det:G.sel&&G.sel.kind==='army'?G.armies.find(x=>x.id===G.sel.id):null;const tgt=c?c.id:a?a.node:null;
   if(selA&&tgt){const op=moveOptions(selA).find(o=>o.to===tgt);if(op){const o=armyAt(tgt);let l={move:'Click to march here',merge:'Click to join forces',capture:'Click to seize the undefended city',declare:'⚠ Attacking declares war!',attack:'Click to attack'}[op.k];
     if(o&&op.k!=='merge'){const [ot,oc]=oddsTxt(armyStr(selA)/(armyStr(o)*1.15));l+=` — odds <b style="color:${oc}">${ot}</b>`;}h+=`<br><span style="color:#ffd88a">${l}</span>`;}}
   if(!h){tip.classList.add('hidden');return;}tip.innerHTML=h;tip.classList.remove('hidden');tip.style.left=Math.min(W-290,sx+16)+'px';tip.style.top=Math.min(H-100,sy+16)+'px';}
@@ -1210,7 +1317,7 @@ addEventListener('keydown',e=>{if(!$('modal').classList.contains('hidden'))retur
     if(k==='q'||(k==='a'&&(e.ctrlKey||e.metaKey))){e.preventDefault();selAll();}
     if(k==='h')doHalt();
     if(k==='c')doCharge();}
-  else if(mode==='campaign'){if(k==='enter')endTurn();if(k==='escape'){G.sel=null;updateCHUD();}}});
+  else if(mode==='campaign'){if(k==='enter')endTurn();if(k==='escape'){G.sel=null;G.split=null;updateCHUD();}}});
 function selAll(){if(!B)return;let all=true;for(const u of B.units)if(!u.gone&&u.side===0&&u.state!=='rout'&&!B.sel.has(u))all=false;
   if(all&&PHONE)B.sel.clear();else for(const u of B.units)if(!u.gone&&u.side===0&&u.state!=='rout')B.sel.add(u);updateCards();sfx('tick');}
 function doHalt(){if(!B)return;for(const u of B.sel)u.order=null;sfx('tick');}
@@ -1227,14 +1334,55 @@ function keyPan(dt,battle){const sp=600*dt;let dx=0,dy=0;if(keys.arrowleft||(bat
 let quickBattle=false;
 const HELP=`<p><b>Objective.</b> Force the great powers to make peace. A power sues for peace when you take its capital (<b>Vienna, Berlin, Moscow, Madrid, London</b>) or most of its home cities. Once Austria, Prussia, Russia and Spain are out of the war (at least three of them beaten), <b>Britain signs the Peace of Amiens and you win</b> — no need to invade England. If <b>Paris</b> falls, the Empire falls. The campaign ends after Winter 1815.</p>
 <p><b>Campaign.</b> Click an army (flag token), then a highlighted neighbouring city to march, join forces or attack. Each army marches once per season. Sea routes (dotted) allow naval crossings. Click your own cities to raise infantry, cavalry and artillery with gold. Armies resting in friendly cities recover strength. Beware the Russian winter.</p>
+<p><b>Optional rules</b> (chosen when you start a campaign). <b>Supply lines:</b> armies must be connected to Paris through French-held cities — cut-off armies lose strength, can't recover and fight with lower morale (look for the red <b>!</b>). <b>Food:</b> each regiment eats 2 food a season (cavalry 3) from the city it stands in; cities refill with the harvest, shortfalls are bought with gold while in supply, otherwise the army starves (🍞). <b>Unrest:</b> levies, hunger and occupation raise unrest (🔥), which cuts income; at high unrest a city may revolt. Garrisons and festivities calm it.</p>
+<p><b>Split armies</b> with ✂ in the army panel, then click where to send the detachment. <b>Save / Load</b> from the top bar — the game also autosaves every season, and you can export a save file.</p>
 <p><b>On a phone:</b> tap an army then a highlighted city to move; drag to pan, pinch to zoom. In battle, tap your regiments (or their cards / <b>All</b>) to select, tap the ground to move, tap an enemy to attack, and use <b>Charge</b> / <b>Halt</b>.</p><p><b>Battles.</b> Command each battle in real time or auto-resolve it. Select regiments with click/drag, right-click to move or attack (on touch: tap ground). <b>C</b> orders a bayonet charge, <b>H</b> halts, <b>Q</b> selects all, <b>Space</b> pauses, wheel zooms, WASD pans. Infantry form <b>square</b> against cavalry; artillery is deadly at range and murderous with canister up close; cavalry shatters guns and wavering lines. Break the enemy's morale to win.</p>`;
 function toTitle(){mode='title';quickBattle=false;newGame();computeTerritory();CAM.z=1.5;$('title').classList.remove('hidden');$('chud').classList.add('hidden');$('bhud').classList.add('hidden');$('cside').classList.add('hidden');$('tip').classList.add('hidden');}
-function paintDiff(){document.querySelectorAll('[data-diff]').forEach(b=>b.classList.toggle('on',b.dataset.diff===DIFF));}
-document.querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>{DIFF=b.dataset.diff;try{localStorage.setItem('eoe_diff',DIFF);}catch(e){}paintDiff();sfx('tick');});paintDiff();
-$('tStart').onclick=async()=>{audioInit();sfx('drum');newGame();computeTerritory();quickBattle=false;$('title').classList.add('hidden');mode='campaign';$('chud').classList.remove('hidden');$('clog').innerHTML='';
+/* ---------------- save / load ---------------- */
+const SKEY='eoe_save_';
+function serialize(){return{v:1,diff:DIFF,opt:G.opt,turn:G.turn,nid:G.nid,fac:G.fac,saved:Date.now(),
+  cities:G.clist.map(c=>[c.id,c.owner,c.orig,c.rec,Math.round(c.food),Math.round(c.unrest),c.calm?1:0]),
+  armies:G.armies.map(a=>({id:a.id,o:a.owner,n:a.node,u:a.units.map(u=>[u.t,+u.s.toFixed(3)]),m:a.moved?1:0,g:a.general||null,f:a.forced?1:0,h:a.hungry?1:0}))};}
+function deserialize(d){if(!d||d.v!==1||!Array.isArray(d.cities)||!Array.isArray(d.armies))throw new Error('Not an Eagles of Empire save');
+  DIFF=DIFFS[d.diff]?d.diff:'normal';newGame(d.opt);G.turn=d.turn|0;G.nid=d.nid|0;for(const f in d.fac)if(G.fac[f])Object.assign(G.fac[f],d.fac[f]);
+  for(const [id,o,or,rec,food,unr,calm] of d.cities){const c=G.cities[id];if(!c)continue;Object.assign(c,{owner:o,orig:or,rec:rec|0,food:+food||0,unrest:+unr||0,calm:!!calm});}
+  G.armies=d.armies.filter(x=>G.cities[x.n]).map(x=>{const c=G.cities[x.n];return{id:x.id,owner:x.o,node:x.n,units:x.u.map(([t,s])=>({t,s})),moved:!!x.m,general:x.g,forced:!!x.f,hungry:!!x.h,px:c.x,py:c.y};});
+  G.terrDirty=true;updateSupply();}
+function saveTo(slot){try{localStorage.setItem(SKEY+slot,JSON.stringify(serialize()));return true;}catch(e){return false;}}
+function readSlot(slot){try{const t=localStorage.getItem(SKEY+slot);return t?JSON.parse(t):null;}catch(e){return null;}}
+function slotInfo(d){if(!d)return'<i style="color:#8a7a5a">Empty</i>';const fr=d.cities.filter(c=>c[1]==='FR').length;const dt=new Date(d.saved);
+  return `<b>${SEASONS[(d.turn+1)%4]} ${1805+Math.floor((d.turn+1)/4)}</b> · ${DIFFS[d.diff]?DIFFS[d.diff].name:''} · ${fr} cities<br><small style="color:#a8977a">${dt.toLocaleDateString()} ${dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small>`;}
+async function saveMenu(canSave){const slots=['auto','1','2','3'];
+  const body=()=>slots.map(sl=>{const d=readSlot(sl);return `<div class="slot"><div class="si">${sl==='auto'?'Autosave':'Slot '+sl}<br>${slotInfo(d)}</div>
+      ${canSave&&sl!=='auto'?`<button class="btn sm" data-sv="${sl}">Save</button>`:''}${d?`<button class="btn sm gold" data-ld="${sl}">Load</button>`:''}</div>`;}).join('')+
+    `<div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap">${canSave?'<button class="btn sm" data-exp="1">⬇ Export to file</button>':''}<button class="btn sm" data-imp="1">⬆ Import from file</button></div>
+     <p style="font-size:13px;color:#a8977a;text-align:center;margin-bottom:0">Saves are kept in this browser. Export a file to move a campaign to another device.</p>`;
+  const act=e=>{let b=e.target.closest('[data-sv]');if(b){if(readSlot(b.dataset.sv)&&!confirm('Overwrite this save?'))return;saveTo(b.dataset.sv)?log('Campaign saved.','#a8e08a'):alert('Could not save (browser storage unavailable).');$('mB').innerHTML=body();sfx('tick');return;}
+    b=e.target.closest('[data-ld]');if(b){const d=readSlot(b.dataset.ld);if(d)closeModal({load:d});return;}
+    if(e.target.closest('[data-exp]')){const blob=new Blob([JSON.stringify(serialize())],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download=`eagles-of-empire-${SEASONS[seasonOf(G.turn)].toLowerCase()}-${yearOf(G.turn)}.json`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return;}
+    if(e.target.closest('[data-imp]')){const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.onchange=()=>{const f=inp.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(d.v!==1)throw 0;closeModal({load:d});}catch(err){alert('That file is not a valid Eagles of Empire save.');}});};inp.click();}};
+  const r=await modal(canSave?'Save / Load Campaign':'Load Campaign',body(),[{label:'Close',v:null}],act);
+  if(r&&r.load){try{startLoaded(r.load);}catch(err){alert('Could not load save: '+err.message);}}}
+function enterCampaign(){$('title').classList.add('hidden');mode='campaign';$('chud').classList.remove('hidden');$('clog').innerHTML='';quickBattle=false;}
+function startLoaded(d){deserialize(d);computeTerritory();enterCampaign();const n=G.armies.find(a=>a.general)||G.armies.find(a=>a.owner==='FR');const p=n?G.cities[n.node]:G.cities.paris;
+  CAM.x=p.x;CAM.y=p.y;CAM.z=PHONE?1.4:2;clampCam();updateCHUD();banner(dateStr(G.turn),'Campaign restored',2);log('Campaign loaded.','#a8e08a');}
+async function setupMenu(){const o=Object.assign({},OPT);let diff=DIFF;
+  const OPTS=[['supply','Supply lines','Armies must stay linked to their capital through friendly cities. Cut-off armies wither, cannot recover and fight with lower morale. Only Britain can supply across the sea.'],
+    ['food','Food & foraging','Armies eat from the city they stand in. Cities refill with the harvest. Shortfalls are bought with gold if in supply — otherwise troops starve. Stripping a city bare angers its people.'],
+    ['unrest','Unrest & revolts','Raising levies, hunger and foreign occupation breed unrest, which cuts income. At high unrest a city may revolt and throw off your rule. Garrisons and festivities calm it.']];
+  const body=()=>`<div style="text-align:center;font-family:Cinzel;font-size:13px;letter-spacing:.15em;color:#cdbb8c">DIFFICULTY</div><div class="drow">${['easy','normal','hard'].map(k=>`<button class="btn sm ${diff===k?'on':''}" data-df="${k}">${DIFFS[k].name}</button>`).join('')}</div>
+    <div style="text-align:center;font-family:Cinzel;font-size:13px;letter-spacing:.15em;color:#cdbb8c">CAMPAIGN RULES</div>`+
+    OPTS.map(([k,n,dsc])=>`<div class="opt ${o[k]?'on':''}" data-op="${k}"><span class="tg">${o[k]?'ON':'OFF'}</span><div><b>${n}</b><small>${dsc}</small></div></div>`).join('');
+  const act=e=>{let b=e.target.closest('[data-df]');if(b){diff=b.dataset.df;sfx('tick');$('mB').innerHTML=body();return;}b=e.target.closest('[data-op]');if(b){o[b.dataset.op]=!o[b.dataset.op];sfx('tick');$('mB').innerHTML=body();}};
+  const ok=await modal('New Campaign',body(),[{label:'⚜ To Arms!',v:true,cls:'gold'},{label:'Cancel',v:false}],act);
+  if(!ok)return false;DIFF=diff;OPT=o;try{localStorage.setItem('eoe_diff',DIFF);localStorage.setItem('eoe_opt',JSON.stringify(OPT));}catch(e){}return true;}
+$('tLoad').onclick=()=>{audioInit();saveMenu(false);};
+$('cSave').onclick=()=>{if(G.busy){return;}saveMenu(true);};
+$('tStart').onclick=async()=>{audioInit();if(!await setupMenu())return;sfx('drum');newGame();computeTerritory();enterCampaign();
   const p=G.cities.strasbourg;CAM.x=p.x;CAM.y=p.y;CAM.z=PHONE?1.4:2;clampCam();updateCHUD();banner('Summer 1805','The Third Coalition marches against France',3);
   log('Britain, Austria and Russia have formed the <b>Third Coalition</b> against France.','#f1d48a');log('The Grande Armée stands at Strasbourg. Austria threatens Bavaria — defend <b>Munich</b>!');
-  G.sel={kind:'army',id:G.armies[0].id};updateCHUD();};
+  const on=['supply','food','unrest'].filter(k=>G.opt[k]).map(k=>({supply:'supply lines',food:'food',unrest:'unrest'})[k]);if(on.length)log('Campaign rules in force: '+on.join(', ')+'.','#cdbb8c');
+  G.sel={kind:'army',id:G.armies[0].id};saveTo('auto');updateCHUD();};
 $('tQuick').onclick=async()=>{audioInit();quickBattle=true;$('title').classList.add('hidden');const ef=pick(['AT','PR','RU','GB','ES']);
   const mkU=(i,c,a)=>[...Array(i)].map(()=>({t:'inf',s:rand(.8,1)})).concat([...Array(c)].map(()=>({t:'cav',s:rand(.8,1)})),[...Array(a)].map(()=>({t:'art',s:1})));
   const towns={AT:'Austerlitz',PR:'Jena',RU:'Borodino',GB:'Waterloo',ES:'Talavera'};
