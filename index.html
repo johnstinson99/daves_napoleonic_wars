@@ -72,6 +72,7 @@ body.phone .nlist .ne{font-size:15px}body.phone .nlist .nh{font-size:13px}
 .bnews .bn-body{display:flex;gap:14px;align-items:center;background:#1a1208;border:1px solid #6a1a1a;border-top:0;padding:14px;border-radius:0 0 4px 4px}
 .bnews .em{width:60px;height:60px;flex:0 0 60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:Cinzel;font-weight:900;font-size:20px;color:#fff;box-shadow:0 0 0 3px #c02030,0 0 14px #f0404088}
 .bnews .bn-head{font-family:Cinzel;font-weight:900;font-size:24px;color:#ffe08a;line-height:1.15}.bnews .bn-sub{font-size:17px;color:#f0e0c0;margin-top:4px}.bnews .bn-who{font-size:13px;color:#b89a6a;font-style:italic;margin-top:6px}
+#title .ver{position:absolute;right:16px;bottom:12px;font-family:Cinzel;font-size:13px;letter-spacing:.08em;color:#b89a6a;opacity:.85}
 #banner{position:fixed;left:0;right:0;top:72px;text-align:center;pointer-events:none;z-index:15;opacity:0;transition:opacity .6s}
 #banner .t{font-family:'Cinzel';font-weight:900;font-size:clamp(32px,6vw,72px);color:#f5dc96;text-shadow:0 4px 18px #000,0 0 40px #d9a44a66;letter-spacing:.06em}
 #banner .s{font-size:22px;font-style:italic;color:#e8d7aa;text-shadow:0 2px 8px #000}
@@ -200,6 +201,7 @@ body.phone .endbox{padding:16px 18px}body.phone .endbox h1{font-size:38px}body.p
     <button class="btn" id="tHelp">How to Play</button>
   </div>
   <div class="foot">Single player · Turn-based campaign with real-time battles · Best with sound on</div>
+<div class="ver" id="tVer"></div>
 </div>
 
 <div id="chud" class="hidden">
@@ -477,6 +479,8 @@ function sideName(i){return G.mpl.names[i]||(i?'The Coalition':'Napoleon');}
 let OPT={supply:true,food:true,unrest:true,maga:false,future:false,patron:'none',players:1};try{const o=JSON.parse(localStorage.getItem('eoe_opt')||'null');if(o)OPT=Object.assign(OPT,o);}catch(e){}OPT.maga=!!OPT.future;
 const fmax=c=>30+c.val*10;
 
+/* Bump this with each release */
+const GAME_VERSION='1.5',GAME_DATE='9 Dec 2026';
 let G=null,mode='title';
 
 /* ---------------- landmass grid (for territory & checks) ---------------- */
@@ -2402,6 +2406,7 @@ async function setupMenu(){const o=Object.assign({},OPT);let diff=DIFF;
   if(!ok)return false;keepNames();o.maga=!!o.future;DIFF=diff;OPT=o;try{localStorage.setItem('eoe_diff',DIFF);localStorage.setItem('eoe_opt',JSON.stringify(OPT));}catch(e){}return true;}
 $('tLoad').onclick=()=>{audioInit();saveMenu(false);};
 $('cSave').onclick=()=>{if(G.busy){return;}saveMenu(true);};
+$('tVer').textContent=`Version ${GAME_VERSION} · ${GAME_DATE}`;
 $('tStart').onclick=async()=>{audioInit();if(!await setupMenu())return;sfx('drum');newGame();computeTerritory();enterCampaign();
   const p=G.cities.strasbourg;CAM.x=p.x;CAM.y=p.y;CAM.z=PHONE?1.4:2;clampCam();updateCHUD();banner('Summer 1805','The Third Coalition marches against France',3);
   log('Britain, Austria and Russia have formed the <b>Third Coalition</b> against France.','#f1d48a');log('The Grande Armée stands at Strasbourg. Austria threatens Bavaria — defend <b>Munich</b>!');
