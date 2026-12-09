@@ -67,6 +67,11 @@ h1,h2,h3{font-family:'Cinzel',Georgia,serif;margin:0}
 body.phone .nlist .ne{font-size:15px}body.phone .nlist .nh{font-size:13px}
 #tip{position:fixed;z-index:9;pointer-events:none;padding:7px 10px;font-size:15px;max-width:280px;background:#1a130bf2;border:1px solid #8a6a2f;border-radius:3px;box-shadow:0 4px 14px #000a}
 #tip b{font-family:'Cinzel';color:#f1d48a}
+.bnews{margin:-4px 0 4px}.bnews .bn-bar{background:linear-gradient(90deg,#b0101c,#e0303a);color:#fff;font-family:Cinzel;font-weight:900;letter-spacing:.12em;padding:6px 12px;border-radius:4px 4px 0 0;font-size:18px}
+.bnews .bn-live{display:inline-block;background:#fff;color:#c01020;border-radius:3px;padding:0 6px;margin-right:8px;font-size:13px;animation:bnb 1s infinite}@keyframes bnb{50%{opacity:.35}}
+.bnews .bn-body{display:flex;gap:14px;align-items:center;background:#1a1208;border:1px solid #6a1a1a;border-top:0;padding:14px;border-radius:0 0 4px 4px}
+.bnews .em{width:60px;height:60px;flex:0 0 60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:Cinzel;font-weight:900;font-size:20px;color:#fff;box-shadow:0 0 0 3px #c02030,0 0 14px #f0404088}
+.bnews .bn-head{font-family:Cinzel;font-weight:900;font-size:24px;color:#ffe08a;line-height:1.15}.bnews .bn-sub{font-size:17px;color:#f0e0c0;margin-top:4px}.bnews .bn-who{font-size:13px;color:#b89a6a;font-style:italic;margin-top:6px}
 #banner{position:fixed;left:0;right:0;top:72px;text-align:center;pointer-events:none;z-index:15;opacity:0;transition:opacity .6s}
 #banner .t{font-family:'Cinzel';font-weight:900;font-size:clamp(32px,6vw,72px);color:#f5dc96;text-shadow:0 4px 18px #000,0 0 40px #d9a44a66;letter-spacing:.06em}
 #banner .s{font-size:22px;font-style:italic;color:#e8d7aa;text-shadow:0 2px 8px #000}
@@ -679,6 +684,13 @@ function modal(title,html,btns,act){return new Promise(res=>{modalRes=res;MB_ACT
   btns.forEach(b=>{const e=document.createElement('button');e.className='btn '+(b.cls||'');e.textContent=b.label;e.onclick=()=>{sfx('tick');closeModal(b.v);};bb.appendChild(e);});
   $('modal').classList.remove('hidden');});}
 let banTimer=0;
+async function breaking(k,t,s){if(!G||mode!=='campaign'){banner(t,s,3);return;}
+  const tr=k==='TR',nm=tr?'Tonald Rump':(FUT[k]?FUT[k].name:''),col=tr?'#d89a2a':(FUT[k]?FUT[k].col:'#444');
+  const html=`<div class="bnews"><div class="bn-bar"><span class="bn-live">● LIVE</span> BREAKING NEWS</div>
+    <div class="bn-body"><div class="em" style="background:${col}">${k}</div><div><div class="bn-head">${t}</div><div class="bn-sub">${s||''}</div></div></div></div>`;
+  sfx('ping',.8);
+  await modal(nm?`📺 ${nm} is up to something…`:'📺 Breaking News',html,[{label:'OK — show me',v:1,cls:'gold'}]);
+  banner(t,s,3.4);}
 function banner(t,s,dur=2.2){$('banT').textContent=t;$('banS').textContent=s||'';const b=$('banner');b.style.opacity=1;clearTimeout(banTimer);banTimer=setTimeout(()=>b.style.opacity=0,dur*1000);}
 function natoSVG(t,col,w=28,h=18){const inner=t==='inf'?'<path d="M2 2L26 16M26 2L2 16" stroke="#fff" stroke-width="1.6"/>':t==='cav'?'<path d="M2 16L26 2" stroke="#fff" stroke-width="1.6"/>':'<circle cx="14" cy="9" r="3.4" fill="#fff"/>';
   return `<svg width="${w}" height="${h}" viewBox="0 0 28 18"><rect x="1" y="1" width="26" height="16" fill="${col}" stroke="#f0d890" stroke-width="1.2"/>${inner}</svg>`;}
@@ -891,6 +903,8 @@ async function handover(i){const p=i?(G.armies.filter(a=>mine(a.owner)).sort((a,
     <p style="font-size:20px">Pass the device to <b>${sideName(i)}</b>.</p><p>${dateStr(G.turn)} — ${i?'command Britain, Austria, Russia and every other power at war with France':'command the armies of the French Empire'}.</p></div>`,[{label:'Ready!',v:1,cls:'gold'}]);
   setTimeout(()=>{},0);}
 async function endTurn(){if(G.busy||G.over)return;
+  try{await endTurnInner();}catch(e){console.error('End-turn error',e);G.busy=false;tweens.length=0;try{log('⚠ Something went wrong this season ('+(e&&e.message||e)+'). Play continues.','#ff8060');updateCHUD();}catch(_){}}}
+async function endTurnInner(){
   if(MPON()&&G.mpl.cur===0){G.sel=null;G.split=null;G.mpl.cur=1;for(const f of MAJORS){const F=G.fac[f];if(!F.war&&!F.peace&&Math.random()<.3)aiRecruit(f);}
     saveTo('auto');updateCHUD();await handover(1);return;}
   G.busy=true;G.sel=null;G.split=null;updateCHUD();
@@ -1505,15 +1519,15 @@ async function futureTurn(){const F=G.fut,L=F.L;F.speech=false;F.noWinter=false;
   if(on('TJ')&&!stun('TJ')){
   if(Math.random()<.5){const m=fmood('TJ');let pool=G.clist.filter(c=>!c.rad);if(m>40)pool=pool.filter(c=>{const a=armyAt(c.id);return a&&a.owner!=='FR'&&a.owner!=='NE';});else if(m<-40)pool=pool.filter(c=>c.owner==='FR');
     const [bx,by]=TJ_BASE();
-    if(Math.random()<.12){await launchSequence([bx,by]);await flyTo(bx,by,bx+rand(-14,14),by+rand(-6,6),{arc:120,dur:1.4});impactFX(bx,by,1.2);await wait(700);fpost('TJ','Test was 100% successful. The island was in the way. Island has been punished.');}
-    else if(pool.length){const c=pick(pool);await panTo(c.x,c.y,.5);let res='';await fireMissile(bx,by,c,()=>{res=hitArmyAt(c.id,.25);});
+    if(Math.random()<.12){await breaking('TJ','🚀 MISSILE TEST','Tim John Gun test-fires a missile from his Baltic island. Target: unclear.');await panTo(bx,by,.6);await launchSequence([bx,by]);await flyTo(bx,by,bx+rand(-14,14),by+rand(-6,6),{arc:120,dur:1.4});impactFX(bx,by,1.2);await wait(700);fpost('TJ','Test was 100% successful. The island was in the way. Island has been punished.');}
+    else if(pool.length){const c=pick(pool);await breaking('TJ','🚀 MISSILE LAUNCH',`Tim John Gun fires a ballistic missile at ${c.name}`);await panTo(c.x,c.y,.5);let res='';await fireMissile(bx,by,c,()=>{res=hitArmyAt(c.id,.25);});
       log(`🚀 Tim John Gun test-fires a missile at <b>${c.name}</b>.${res||' It lands in a field. A cow is unimpressed.'}`,c.owner==='FR'?'#ff9070':'#e0c8ff');news(`TIM JOHN GUN MISSILE LANDS NEAR ${c.name.toUpperCase()}`);
       if(Math.random()<.5)fpost('TJ',pick(FPOSTS.TJ));}}
   }
   if(on('TJ')&&G.opt.maga&&G.rump.arrived){
   if(G.opt.maga&&G.rump.arrived){if(Math.random()<.25){rumpPost(pick(['Tim John Gun is a very short man. Little Rocket Man. SAD!','My missiles are bigger than Tim John\'s missiles. Much bigger. Everybody says so.']));fpost('TJ',pick(['Dotard! Very old, very orange dotard!','My button is bigger. And more beautiful.']));}
     if((fmood('TJ')<-30&&G.rump.favor<-30&&Math.random()<.5)||Math.random()<.05){const [tx,ty]=towerPos(),[bx,by]=TJ_BASE();
-      banner('☢ WORLD WAR ZERO ☢','Tonald Rump and Tim John Gun open fire on each other!',3.5);sfx('siren',1,5);await launchSequence([bx,by]);await launchSequence([tx,ty],{countdown:true});await panTo((tx+bx)/2,(ty+by)/2,.8);
+      await breaking('TR','☢ WORLD WAR ZERO ☢','Tonald Rump and Tim John Gun open fire on each other!',3.5);sfx('siren',1,5);await launchSequence([bx,by]);await launchSequence([tx,ty],{countdown:true});await panTo((tx+bx)/2,(ty+by)/2,.8);
       for(let i=0;i<4;i++){G.cfx.push({k:'missile',x0:tx,y0:ty,x1:bx+rand(-10,10),y1:by,life:0,max:1.6,arc:260});G.cfx.push({k:'missile',x0:bx,y0:by,x1:tx+rand(-10,10),y1:ty,life:0,max:1.6,arc:260});await sleep(220);}
       sfx('whoosh',1,1.6);await wait(1500);nukeFX(bx,by);await wait(400);nukeFX(tx,ty);await wait(3600);
       let hit=[];for(const c of G.clist){if(hyp(c.x-bx,c.y-by)<170||hyp(c.x-tx,c.y-ty)<170){const a=armyAt(c.id);if(a){for(const u of a.units)u.s-=rand(.15,.3);cleanArmy(a);hit.push(c.name);}}}
@@ -1521,7 +1535,7 @@ async function futureTurn(){const F=G.fut,L=F.L;F.speech=false;F.noWinter=false;
       PENDING.push(['☢ World War Zero ☢',`<p>Rump and Tim John Gun have nuked each other's headquarters. Both claim total victory. ${hit.length?'Fallout drifts over '+hit.join(', ')+'.':'Miraculously, Europe is mostly unharmed.'}</p><div class="post">“I won. Bigly.” — @RealTonaldRump<br>“I won more.” — @SupremeTimJohn</div>`]);news('RUMP AND TIM JOHN GUN NUKE EACH OTHER — BOTH CLAIM VICTORY');}}
   }
   if(on('MT')&&!stun('MT')){
-  if(Math.random()<.4){const [mx,my]=MT_BASE();await panTo(mx,my,.6);G.cfx.push({k:'countdown',x:mx,y:my,life:0,max:3.3});sfx('countdown');for(let i=0;i<20;i++)mp({k:'steam',x:mx+rand(-6,6),y:my,s:rand(2,3),gr:5,vy:-rand(3,9),vx:rand(-5,5),max:rand(1.5,3),a:.5});await wait(3200);sfx('ignite');
+  if(Math.random()<.4){const [mx,my]=MT_BASE();await breaking('MT','🚀 ROCKET LAUNCH','Melon Tusk launches a rocket from his floating pad. What could possibly go wrong?');await panTo(mx,my,.6);G.cfx.push({k:'countdown',x:mx,y:my,life:0,max:3.3});sfx('countdown');for(let i=0;i<20;i++)mp({k:'steam',x:mx+rand(-6,6),y:my,s:rand(2,3),gr:5,vy:-rand(3,9),vx:rand(-5,5),max:rand(1.5,3),a:.5});await wait(3200);sfx('ignite');
     if(Math.random()<.3){G.cfx.push({k:'rocket',x:mx,y:my,life:0,max:.7});await wait(650);impactFX(mx,my-6,1.5);await wait(900);fpost('MT','Rapid unscheduled disassembly! Great data. Next one is the one.');}
     else{G.cfx.push({k:'rocket',x:mx,y:my,life:0,max:3.2});await wait(2400);if(Math.random()<.4)fpost('MT',pick(FPOSTS.MT));}}
   if(Math.random()<.3){const [q,f]=pick(POLLS);const r=f();fpost('MT',`POLL: ${q}`);log(`📊 Poll result: ${r}`,'#e0c8ff');news(`TUSK POLL "${q.toUpperCase()}" — ${r.toUpperCase()}`);}
@@ -1535,7 +1549,7 @@ async function futureTurn(){const F=G.fut,L=F.L;F.speech=false;F.noWinter=false;
   for(const c of G.clist)if(c.tusk)G.fac.FR.gold+=15;
   }
   if(on('EM')&&!stun('EM')){
-  const em=fmood('EM');if(em<-30&&Math.random()<.5){{const pp=G.cities.paris;banner('🎤 THE SPEECH','Emmanuel Micron addresses the nation. And the nation. And the nation…',2.6);await panTo(pp.x,pp.y,.6);await lectureFX(pp.x,pp.y);}F.speech=true;fpost('EM','Tonight I gave a speech of four hours on the meaning of France. The treasury was closed to listen.');log('🎤 Micron\'s marathon speech halves your income this season.','#f0a070');news('MICRON SPEECH ENTERS FIFTH HOUR — TREASURY STAFF ASLEEP');}
+  const em=fmood('EM');if(em<-30&&Math.random()<.5){{const pp=G.cities.paris;await breaking('EM','🎤 THE SPEECH','Emmanuel Micron addresses the nation. And the nation. And the nation…',2.6);await panTo(pp.x,pp.y,.6);await lectureFX(pp.x,pp.y);}F.speech=true;fpost('EM','Tonight I gave a speech of four hours on the meaning of France. The treasury was closed to listen.');log('🎤 Micron\'s marathon speech halves your income this season.','#f0a070');news('MICRON SPEECH ENTERS FIFTH HOUR — TREASURY STAFF ASLEEP');}
   if(em<-60&&Math.random()<.4){for(const a of G.armies)if(a.owner==='FR')for(const u of a.units)u.s=Math.max(.15,u.s-.08);if(G.opt.unrest)G.cities.paris.unrest=Math.min(100,G.cities.paris.unrest+10);
     fpost('EM','I have raised the retirement age of your veterans. They will fight until 64. You are welcome.');log('👴 Micron\'s pension reform: your regiments are exhausted and Paris is restless.','#f0a070');}
   else if(Math.random()<.2)fpost('EM',pick(FPOSTS.EM));
@@ -1550,10 +1564,10 @@ async function futureTurn(){const F=G.fut,L=F.L;F.speech=false;F.noWinter=false;
   }
   if(on('VR')&&!stun('VR')){
   if(!G.fac.RU.peace){if(fmood('VR')<40&&Math.random()<.22){const cand=G.clist.filter(c=>c.owner==='NE'&&!c.tusk&&G.adj[c.id].some(e=>G.cities[e.to].owner==='RU'));
-      if(cand.length){const c=pick(cand);banner('🗳️ AN ELECTION',`Vlad Rasputin supervises the vote in ${c.name}`,2.6);await panTo(c.x,c.y,.6);await ballotFX(c.x,c.y);c.owner='RU';G.terrDirty=true;const a=armyAt(c.id);if(a&&a.owner==='NE')a.owner='RU';G.cfx.push({k:'ring',x:c.x,y:c.y,life:0,max:1.4,col:'47,154,82'});
+      if(cand.length){const c=pick(cand);await breaking('VR','🗳️ AN ELECTION',`Vlad Rasputin supervises the vote in ${c.name}`,2.6);await panTo(c.x,c.y,.6);await ballotFX(c.x,c.y);c.owner='RU';G.terrDirty=true;const a=armyAt(c.id);if(a&&a.owner==='NE')a.owner='RU';G.cfx.push({k:'ring',x:c.x,y:c.y,life:0,max:1.4,col:'47,154,82'});
         fpost('VR',`Election in ${c.name} went very well. ${rint(103,148)}% voted for Russia.`);news(`${c.name.toUpperCase()} VOTES TO JOIN RUSSIA — TURNOUT EXCEEDS POPULATION`);}}
     if(!G.armies.some(a=>a.rasp)){F.raspT=(F.raspT||2)-1;if(F.raspT<=0){const home=['moscow','petersburg','smolensk','kiev','minsk'].map(id=>G.cities[id]).find(c=>c.owner==='RU'&&!armyAt(c.id));
-        if(home){const a=makeArmy('RU',home.id,10,3,2);a.rasp=true;a.moved=true;F.raspT=2;banner('🐻 HE IS BACK','Vlad Rasputin and his bears return from the dead',2.6);await panTo(home.x,home.y,.6);await bearCharge(home.x,home.y,1);G.cfx.push({k:'portal',x:home.x,y:home.y,life:0,max:2.5});fpost('VR','I am back. I am always back. Bear is also back.');news(`RASPUTIN RETURNS AT ${home.name.toUpperCase()} — "I CANNOT BE KILLED", HE CONFIRMS`);}}}
+        if(home){const a=makeArmy('RU',home.id,10,3,2);a.rasp=true;a.moved=true;F.raspT=2;await breaking('VR','🐻 HE IS BACK','Vlad Rasputin and his bears return from the dead',2.6);await panTo(home.x,home.y,.6);await bearCharge(home.x,home.y,1);G.cfx.push({k:'portal',x:home.x,y:home.y,life:0,max:2.5});fpost('VR','I am back. I am always back. Bear is also back.');news(`RASPUTIN RETURNS AT ${home.name.toUpperCase()} — "I CANNOT BE KILLED", HE CONFIRMS`);}}}
     else if(Math.random()<.15)fpost('VR',pick(FPOSTS.VR));}
   }
   if(on('MS')&&!stun('MS')){const m=fmood('MS');
@@ -1564,7 +1578,7 @@ async function futureTurn(){const F=G.fut,L=F.L;F.speech=false;F.noWinter=false;
   if(on('JB')&&!stun('JB')){
   const nb=G.adj[F.jb];if(nb&&nb.length){F.jb=pick(nb).to;const c=G.cities[F.jb];
     if(c.owner==='FR'){if(fmood('JB')>40||Math.random()<.5){G.fac.FR.gold+=60;fpost('JB',`Just visited ${c.name}. Signed an infrastructure bill. Sixty gold, folks. Big deal.`);}
-      else{const a=armyAt(c.id);if(a&&a.owner==='FR'){banner('🍦 NAP TIME',`Jo Bidet visits ${c.name}`,2.4);await panTo(c.x,c.y,.6);await napFX(c.x,c.y);a.nap=true;fpost('JB',`Taking a little rest in ${c.name}. The army is resting too. Shh.`);log(`💤 Jo Bidet naps in ${c.name} — the army there will miss its march this season.`,'#c8d8ff');}else fpost('JB',pick(FPOSTS.JB));}}
+      else{const a=armyAt(c.id);if(a&&a.owner==='FR'){await breaking('JB','🍦 NAP TIME',`Jo Bidet visits ${c.name}`,2.4);await panTo(c.x,c.y,.6);await napFX(c.x,c.y);a.nap=true;fpost('JB',`Taking a little rest in ${c.name}. The army is resting too. Shh.`);log(`💤 Jo Bidet naps in ${c.name} — the army there will miss its march this season.`,'#c8d8ff');}else fpost('JB',pick(FPOSTS.JB));}}
     else if(Math.random()<.3)fpost('JB',pick(FPOSTS.JB));
     if(G.opt.maga&&G.rump.arrived&&Math.random()<.2){const sw=rand(-15,15);setFavor(G.rump.favor+sw);rumpPost(sw<0?'Sleepy Jo is wandering around MY Europe. Very sad! Low energy!':'Sleepy Jo fell asleep again. Makes me look great. Thank you Jo!');}}
   }
@@ -1580,13 +1594,13 @@ async function leaderVsPower(a){const AFF={BB:'GB',VR:'RU',EM:'FR',MS:'GB'};cons
   const c=G.cities[army.node],A=LNAME(a),P=FAC[f].adj;
   if(a==='TR'){await rumpStrike({city:c.id,w:Math.random()<.2?'nuke':Math.random()<.5?'laser':'missile'});return;}
   await panTo(c.x,c.y,.6);let txt='';
-  if(a==='TJ'){const [x0,y0]=TJ_BASE();await fireMissile(x0,y0,c);for(const u of army.units)u.s-=rand(.2,.4);txt=`Tim John Gun fires a missile at the ${P} army in ${c.name}!`;}
+  if(a==='TJ'){const [x0,y0]=TJ_BASE();await breaking('TJ','🚀 MISSILE STRIKE',`Tim John Gun fires a missile at the ${P} army in ${c.name}`);await fireMissile(x0,y0,c);for(const u of army.units)u.s-=rand(.2,.4);txt=`Tim John Gun fires a missile at the ${P} army in ${c.name}!`;}
   else if(a==='MT'){await tuskStrike(army,'Melon Tusk');txt='';}
-  else if(a==='EM'){banner('🎤 THE LECTURE','Emmanuel Micron subjects the '+P+' army to a six-hour speech',2.6);await lectureFX(c.x,c.y);G.fac[f].gold=Math.max(0,G.fac[f].gold-100);army.nap=true;G.cfx.push({k:'ring',x:c.x,y:c.y,life:0,max:1.5,col:'28,62,160'});txt=`Emmanuel Micron lectures the ${P} army at ${c.name} for six hours. They lose 100 gold and a whole season.`;}
-  else if(a==='BB'){banner('⛴️ FULL STEAM AHEAD','Boris Bonkers takes a wrong turn with a cross-Channel ferry',2.6);await ferryFX(c.x,c.y);boomAt(c,.7);for(const u of army.units)u.s-=rand(.08,.18);txt=`Boris Bonkers accidentally drives a ferry into the ${P} army at ${c.name}. Somehow.`;}
-  else if(a==='VR'){banner('🐻 BEAR CAVALRY!','Vlad Rasputin unleashes his bear-riding Cossacks on the '+P+' army',2.8);await bearCharge(c.x,c.y);boomAt(c,.8);for(const u of army.units)u.s-=rand(.15,.3);txt=`Vlad Rasputin's bear cavalry charges the ${P} army at ${c.name}!`;}
-  else if(a==='MS'){const r=Math.random();if(r<.6){await snatcherAuction(army);txt='';}else if(r<.85){banner('👜 THE IRON HANDBAG','Margaret Snatcher swings her handbag at the '+P+' army',2.6);await handbagFX(c.x,c.y);for(const u of army.units)u.s-=rand(.35,.55);txt=`Margaret Snatcher's Iron Handbag flattens the ${P} army at ${c.name}.`;}else{await milkFX(c);txt='';}}
-  else if(a==='JB'){banner('🍦 NAP TIME','Jo Bidet\'s ice-cream van rolls up to the '+P+' army',2.6);await napFX(c.x,c.y);army.nap=true;txt=`The ${P} army at ${c.name} joins Jo Bidet for a nap and will miss its next march.`;}
+  else if(a==='EM'){await breaking('EM','🎤 THE LECTURE','Emmanuel Micron subjects the '+P+' army to a six-hour speech',2.6);await lectureFX(c.x,c.y);G.fac[f].gold=Math.max(0,G.fac[f].gold-100);army.nap=true;G.cfx.push({k:'ring',x:c.x,y:c.y,life:0,max:1.5,col:'28,62,160'});txt=`Emmanuel Micron lectures the ${P} army at ${c.name} for six hours. They lose 100 gold and a whole season.`;}
+  else if(a==='BB'){await breaking('BB','⛴️ FULL STEAM AHEAD','Boris Bonkers takes a wrong turn with a cross-Channel ferry',2.6);await ferryFX(c.x,c.y);boomAt(c,.7);for(const u of army.units)u.s-=rand(.08,.18);txt=`Boris Bonkers accidentally drives a ferry into the ${P} army at ${c.name}. Somehow.`;}
+  else if(a==='VR'){await breaking('VR','🐻 BEAR CAVALRY!','Vlad Rasputin unleashes his bear-riding Cossacks on the '+P+' army',2.8);await bearCharge(c.x,c.y);boomAt(c,.8);for(const u of army.units)u.s-=rand(.15,.3);txt=`Vlad Rasputin's bear cavalry charges the ${P} army at ${c.name}!`;}
+  else if(a==='MS'){const r=Math.random();if(r<.6){await snatcherAuction(army);txt='';}else if(r<.85){await breaking('MS','👜 THE IRON HANDBAG','Margaret Snatcher swings her handbag at the '+P+' army',2.6);await handbagFX(c.x,c.y);for(const u of army.units)u.s-=rand(.35,.55);txt=`Margaret Snatcher's Iron Handbag flattens the ${P} army at ${c.name}.`;}else{await milkFX(c);txt='';}}
+  else if(a==='JB'){await breaking('JB','🍦 NAP TIME','Jo Bidet\'s ice-cream van rolls up to the '+P+' army',2.6);await napFX(c.x,c.y);army.nap=true;txt=`The ${P} army at ${c.name} joins Jo Bidet for a nap and will miss its next march.`;}
   if(G.armies.includes(army))cleanArmy(army);
   if(txt){log(`⚡ ${txt}`,f==='FR'?'#ff9070':'#9fd0ff');news(txt.toUpperCase());}
   if(f!=='FR'&&Math.random()<.5)lpost(a,pick([`The ${P}s had it coming. Very rude people.`,`Just helped France. You're welcome, Napoleon. Send croissants.`,`${P} army? More like ${P} NAP-my. Ha!`]));
@@ -1809,7 +1823,7 @@ const TUSKW=[
   {id:'doge',name:'DOGECOIN HYPERINFLATION BOMB',desc:'a warhead of infinite meme-coins that crashes an economy on impact'},
   {id:'brain',name:'NEURALINK MIND RAY',desc:'a brain-scrambler that makes an army forget whose side it is on'}];
 async function tuskStrike(army,by,forced){if(!army||!G.armies.includes(army))return;const w=forced?TUSKW.find(x=>x.id===forced):pick(TUSKW);const c=G.cities[army.node];const [px,py]=MT_BASE();const P=FAC[army.owner].adj,owner=army.owner;
-  banner('🚀 '+w.name,`Melon Tusk unveils ${w.desc}${by&&by!=='Melon Tusk'?` — paid for by ${by}`:''}`,3.4);news(`TUSK UNVEILS "${w.name}" — TARGET: ${P.toUpperCase()} ARMY AT ${c.name.toUpperCase()}`);
+  await breaking('MT','🚀 '+w.name,`Melon Tusk unveils ${w.desc}${by&&by!=='Melon Tusk'?` — paid for by ${by}`:''}`,3.4);news(`TUSK UNVEILS "${w.name}" — TARGET: ${P.toUpperCase()} ARMY AT ${c.name.toUpperCase()}`);
   let res='';const hurt=(a,v)=>{if(a&&G.armies.includes(a)){for(const u of a.units)u.s-=v*rand(.8,1.2);cleanArmy(a);}};
   if(w.id==='tesla'){await panFrame(px,py,c.x,c.y,.8);G.cfx.push({k:'coil',x:px,y:py,life:0,max:3.6});sfx('charge',1,1.8);sfx('zap',.6,1.8);await wait(1800);
     await boltFX(px,py,c.x,c.y,1.1);hurt(army,.45);res=`Lightning tears through the ${P} army at ${c.name}`;
@@ -2072,7 +2086,7 @@ async function rumpFX(w,x,y){const [tx,ty]=towerPos();
     await wait(1000);mp({k:'word',x,y:y-22,txt:'FORE!',fs:36,col:'#ffffff',vy:-8,max:2.2});await wait(1200);}}
 async function rumpStrike(tg){const c=G.cities[tg.city];const R=G.rump;const victim=FAC[(armyAt(c.id)||c).owner].adj;
   const w=tg.w==='nuke'&&tg.city!=='paris'?RUMPW.find(q=>q.id==='nuke'):pickW(RUMPW,['nuke']);
-  banner('🇺🇸 '+w.n,`Tonald Rump unleashes ${w.d} on ${c.name}`,3.2);await rumpFX(w.id,c.x,c.y);
+  await breaking('TR','🇺🇸 '+w.n,`Tonald Rump unleashes ${w.d} on ${c.name}`,3.2);await rumpFX(w.id,c.x,c.y);
   const a=armyAt(c.id);let res='';const own=a?a.owner:c.owner,P=FAC[own].adj;
   if(a){if(w.id==='missile'){for(const u of a.units)u.s-=rand(.3,.55);res=`The ${P} army is shredded.`;}
     else if(w.id==='wall'){for(const u of a.units)u.s-=rand(.4,.6);res=`The ${P} army is crushed under a solid-gold wall.`;}
@@ -2168,14 +2182,14 @@ async function leaderVsLeader(a,b,retal){const A=LNAME(a),Bn=LNAME(b);lpost(a,re
   news(pick(FEUD_HEAD).replace('{A}',A.toUpperCase()).replace('{B}',Bn.toUpperCase()));
   if(!retal&&Math.random()<.2){if(lmood(b)>40){setLm(a,lmood(a)-8);log(`${A} is annoyed that France is friendly with ${Bn}.`,'#f0b0a0');}return;}
   const [x0,y0]=lbase(a),[x1,y1]=lbase(b);let wn='';const vs=`${retal?'↩️ ':'⚔ '}${A.toUpperCase()} vs ${Bn.toUpperCase()}`;
-  if(a==='TR'){const w=pickW(RUMPW,Math.random()<.88||lcity(b)==='paris'?['nuke']:[]);wn=w.n;banner(vs,`Rump unleashes ${w.d}`,3);await rumpFX(w.id,x1,y1);if(w.id==='nuke'){const cid=lcity(b);if(cid)G.cities[cid].rad=3;}}
-  else if(a==='MT'){const w=TUSKW.find(q=>q.id===pick(TUSK_POINT));wn=w.name;banner(vs,`Tusk fires the ${w.name.toLowerCase()}`,3);await tuskFX(w.id,x1,y1);}
-  else if(a==='VR'){wn='BEAR CAVALRY';banner(vs,'Rasputin sends the bear cavalry',2.8);await panTo(x1,y1,.6);await bearCharge(x1,y1);}
-  else if(a==='EM'){wn='A SIX-HOUR LECTURE';banner(vs,`Micron lectures ${Bn} into a coma`,2.8);await panTo(x1,y1,.6);await lectureFX(x1,y1);}
-  else if(a==='BB'){wn='A RUNAWAY FERRY';banner(vs,`Bonkers rams ${Bn} with a cross-Channel ferry`,2.8);await panTo(x1,y1,.6);await ferryFX(x1,y1);}
-  else if(a==='MS'){if(Math.random()<.5){wn='THE IRON HANDBAG';banner(vs,`The Iron Lady swings her handbag at ${Bn}`,2.8);await panTo(x1,y1,.6);await handbagFX(x1,y1);}else{wn='A HOSTILE PRIVATISATION';banner(vs,`Snatcher puts ${Bn}'s headquarters up for auction`,2.8);await panTo(x1,y1,.6);await privatiseFX(x1,y1,'HQ');}}
-  else if(a==='JB'){wn='A VERY LONG NAP';banner(vs,`Jo Bidet puts ${Bn} to sleep`,2.8);await panTo(x1,y1,.6);await napFX(x1,y1);}
-  else{wn='A BALLISTIC MISSILE';banner(vs,`Tim John Gun launches at ${Bn}`,2.8);await launchSequence([x0,y0]);await flyTo(x0,y0,x1,y1,{arc:200,dur:1.8});impactFX(x1,y1,1.3);await wait(500);}
+  if(a==='TR'){const w=pickW(RUMPW,Math.random()<.88||lcity(b)==='paris'?['nuke']:[]);wn=w.n;await breaking(a,vs,`Rump unleashes ${w.d}`,3);await rumpFX(w.id,x1,y1);if(w.id==='nuke'){const cid=lcity(b);if(cid)G.cities[cid].rad=3;}}
+  else if(a==='MT'){const tp=pick(TUSK_POINT),w=TUSKW.find(q=>q.id===tp)||TUSKW[0];wn=w.name;await breaking(a,vs,`Tusk fires the ${w.name.toLowerCase()}`,3);await tuskFX(w.id,x1,y1);}
+  else if(a==='VR'){wn='BEAR CAVALRY';await breaking(a,vs,'Rasputin sends the bear cavalry',2.8);await panTo(x1,y1,.6);await bearCharge(x1,y1);}
+  else if(a==='EM'){wn='A SIX-HOUR LECTURE';await breaking(a,vs,`Micron lectures ${Bn} into a coma`,2.8);await panTo(x1,y1,.6);await lectureFX(x1,y1);}
+  else if(a==='BB'){wn='A RUNAWAY FERRY';await breaking(a,vs,`Bonkers rams ${Bn} with a cross-Channel ferry`,2.8);await panTo(x1,y1,.6);await ferryFX(x1,y1);}
+  else if(a==='MS'){if(Math.random()<.5){wn='THE IRON HANDBAG';await breaking(a,vs,`The Iron Lady swings her handbag at ${Bn}`,2.8);await panTo(x1,y1,.6);await handbagFX(x1,y1);}else{wn='A HOSTILE PRIVATISATION';await breaking(a,vs,`Snatcher puts ${Bn}'s headquarters up for auction`,2.8);await panTo(x1,y1,.6);await privatiseFX(x1,y1,'HQ');}}
+  else if(a==='JB'){wn='A VERY LONG NAP';await breaking(a,vs,`Jo Bidet puts ${Bn} to sleep`,2.8);await panTo(x1,y1,.6);await napFX(x1,y1);}
+  else{wn='A BALLISTIC MISSILE';await breaking(a,vs,`Tim John Gun launches at ${Bn}`,2.8);await launchSequence([x0,y0]);await flyTo(x0,y0,x1,y1,{arc:200,dur:1.8});impactFX(x1,y1,1.3);await wait(500);}
   if(b==='TR')G.rump.stun=1;else G.fut.L[b].stun=1;addGrudge(b,a);
   let col='';const cid=lcity(b);if(cid){const ar=armyAt(cid);if(ar){for(const u of ar.units)u.s-=rand(.1,.25);cleanArmy(ar);col=` Collateral damage hits the ${FAC[ar.owner].adj} army in ${G.cities[cid].name}!`;}}
   log(`💥 ${A} hits ${Bn} with ${wn.toLowerCase()}! ${Bn} is dazed and will sit out next season.${col}`,'#e0c8ff');
@@ -2189,7 +2203,7 @@ async function feuds(){const F=G.fut;let arr=arrivedKeys();if(!arr.length)return
   let acted=0;
   for(const a of arr){if(budget<=0)break;if(isDazed(a))continue;if(Math.random()>.5+c*.05)continue;
     const others=arrivedKeys().filter(x=>x!==a);
-    if(acted>0&&budget>0)banner('⚡ AND THERE\'S MORE…',`${LNAME(a)} wants a piece of the action`,1.6),await wait(700);
+    
     if(others.length&&Math.random()<.68){const b=pickRival(a,others);budget--;await leaderVsLeader(a,b);
       if(budget>0&&Math.random()<.5){budget--;await wait(400);await leaderVsLeader(b,a,true);}}
     else{budget--;await leaderVsPower(a);}
@@ -2200,7 +2214,7 @@ async function privatiseFX(x,y,lot){G.cfx.push({k:'auction',x,y,life:0,max:4.4,l
   for(let i=0;i<3;i++){sfx('gavel',1);G.shake=Math.max(G.shake,3);await wait(480);}sfx('ping',1);
   for(let i=0;i<24;i++){const a=rand(0,6.28),sp=rand(20,60);mp({k:'word',x,y,txt:pick(['£','£','£','SOLD','£££']),fs:rand(12,22),col:'#ffd040',vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.6-15,drag:1.2,max:rand(1.6,2.6)});}await wait(1400);}
 async function snatcherAuction(army){if(!army||!G.armies.includes(army))return;const c=G.cities[army.node],own=army.owner,P=FAC[own].adj,n=army.units.length,bid=Math.round(armyStr(army)*45);
-  banner('🔨 PRIVATISATION!',`Margaret Snatcher auctions off the ${P} army at ${c.name}`,3);await panTo(c.x,c.y,.6);await privatiseFX(c.x,c.y);
+  await breaking('MS','🔨 PRIVATISATION!',`Margaret Snatcher auctions off the ${P} army at ${c.name}`,3);await panTo(c.x,c.y,.6);await privatiseFX(c.x,c.y);
   let buyer=null;
   if(own!=='FR'&&G.fac.FR.gold>=bid){const ok=await modal('🔨 Lot for sale: a whole army',`<div class="lcard"><div class="em" style="background:#1d2f6f">MS</div><div class="lb"><b>Margaret Snatcher</b> is selling the entire <b>${P} army at ${c.name}</b> (${n} regiments). The highest bidder gets the lot, delivered to their capital.</div></div><p style="text-align:center">Buy it for France? Treasury: ${Math.floor(G.fac.FR.gold)} ⚜</p>`,[{label:`Bid ${bid} ⚜`,v:true,cls:'gold'},{label:'No bid',v:false}]);if(ok)buyer='FR';}
   if(!buyer){const cands=MAJORS.filter(f=>f!==own&&G.fac[f].war&&G.fac[f].gold>=bid&&own==='FR');if(cands.length&&Math.random()<.6)buyer=pick(cands);}
@@ -2216,7 +2230,7 @@ async function snatcherAuction(army){if(!army||!G.armies.includes(army))return;c
   updateSupply();updateCHUD();}
 async function handbagFX(x,y){G.cfx.push({k:'handbag',x,y,life:0,max:3});sfx('whistle',1,1.1);await wait(1150);impactFX(x,y,1.7,'he');G.shake=14;
   mp({k:'word',x,y:y-26,txt:'THE LADY\'S NOT FOR TURNING!',fs:18,col:'#c8d8ff',vy:-6,max:2.6});await wait(1700);}
-async function milkFX(c){const [bx,by]=MS_BASE();banner('🥛 MILK SNATCHER!',`Margaret Snatcher confiscates every drop of milk in ${c.name}`,2.6);await panFrame(c.x,c.y,bx,by,.7);sfx('milk',1,2.4);
+async function milkFX(c){const [bx,by]=MS_BASE();await breaking('MS','🥛 MILK SNATCHER!',`Margaret Snatcher confiscates every drop of milk in ${c.name}`,2.6);await panFrame(c.x,c.y,bx,by,.7);sfx('milk',1,2.4);
   for(let i=0;i<34;i++)mp({k:'bottle',x:c.x+rand(-20,20),y:c.y+rand(-12,12),s:rand(1.4,2),tx:bx,ty:by,max:rand(1.6,2.4),rot:rand(-.5,.5),vr:rand(-3,3)});await wait(2400);
   const lost=Math.round(c.food);c.food=0;if(G.opt.unrest&&c.owner!=='NE')c.unrest=Math.min(100,c.unrest+12);
   log(`🥛 Margaret Snatcher snatches all the milk in <b>${c.name}</b> (${lost} food). The people are furious.`,c.owner==='FR'?'#ff9070':'#9fd0ff');news(`SNATCHER SNATCHES MILK FROM ${c.name.toUpperCase()} — CHILDREN, CATS OUTRAGED`);fpost('MS','Milk is a luxury. Confiscated. Rejoice!');updateCHUD();}
